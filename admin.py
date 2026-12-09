@@ -13,23 +13,66 @@ def wj(p,d):p.write_text(json.dumps(d,ensure_ascii=False,indent=1),"utf8")
 def slug(s):
     s=unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+","-",s).strip("-")[:60] or "produit"
+PHONE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>'
+ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
+def is_gif(s):return bool(re.search(r"\.gif(\?|$)",s,re.I))
+def cover(im):return next((i for i in im if not is_gif(i)),im[0] if im else "")
+def fmt_phone(wa):
+    d=re.sub(r"\D","",wa)
+    d="0"+d[3:] if d.startswith("212") else d
+    return " ".join(d[i:i+2] for i in range(0,len(d),2))
 def page(p,c):
     e=html.escape;S=c["site"].rstrip("/");u="../../";im=p["images"];n=e(p["name_fr"]);a=e(p["name_ar"])
-    old=f'<s>{p["old_price"]} DH</s> ' if p.get("old_price") else ""
-    bl="".join(f'<section class="blk{" r" if i%2 else ""}"><div class="blob"><img loading="lazy" src="{u}{im[(i+1)%len(im)]}" alt="{n}"></div><div><h2>{e(f["t"])}</h2><p>{e(f["d"])}</p></div></section>' for i,f in enumerate(p.get("features",[]))) if im else ""
-    ld=json.dumps({"@context":"https://schema.org","@type":"Product","name":p["name_fr"],"image":[f"{S}/{i}" for i in im],"description":p.get("desc",""),"offers":{"@type":"Offer","priceCurrency":"MAD","price":p["price"],"availability":"https://schema.org/InStock"}},ensure_ascii=False)
-    return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{n} — Kaleno</title><meta name="description" content="{e(p.get("desc","")[:155])}"><link rel="canonical" href="{S}/p/{p["slug"]}/">
-<meta property="og:title" content="{n}"><meta property="og:image" content="{S}/{im[0] if im else ""}"><link rel="icon" href="{u}assets/icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{u}style.css">
-<script type="application/ld+json">{ld}</script></head><body>
-<header><a href="{u}"><img src="{u}assets/logo.png" alt="Kaleno"></a></header>
-<main class="w"><section class="blk"><div class="blob"><img src="{u}{im[0] if im else ""}" alt="{n}"></div><div><h1>{n}</h1><div class="ar" dir="rtl">{a}</div><div class="pp">{old}{p["price"]} DH</div><p>{e(p.get("desc",""))}</p><a class="btn" href="#order">Commander / اطلب الآن</a></div></section>
-{bl}
-<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-wa="{c["whatsapp"]}" data-p="{n}" data-price="{p["price"]}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl" style="color:#fff">اطلب الآن</span></h2><p>Paiement à la livraison · الدفع عند الاستلام</p>
-<input name="nom" placeholder="Nom complet | الاسم الكامل" required><input name="tel" type="tel" inputmode="tel" pattern="0[5-7][0-9]{{8}}" placeholder="Téléphone | رقم الهاتف" required>
-<textarea name="adr" rows="3" placeholder="Adresse + ville | العنوان الكامل والمدينة" required></textarea><button>Confirmer la commande — {p["price"]} DH</button></form></main>
-<div class="ft"><b>Kaleno</b> · Gadgets malins pour le quotidien</div><div class="stk"><a class="btn" href="#order">Commander — {p["price"]} DH</a></div><script src="{u}app.js"></script></body></html>'''
+    wa=c["whatsapp"];price=p["price"];old=p.get("old_price") or 0
+    off=round((1-price/old)*100) if old and old>price else 0
+    cv=cover(im);desc=p.get("desc","");tel="+"+re.sub(r"\D","",wa);show=fmt_phone(wa)
+    V=hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
+    badge=f'<span class="badge">-{off}%</span>' if off else ""
+    slides="".join(
+        '<figure class="gal-slide">'+(badge if i==0 else "")+
+        f'<img src="{u}{x}" alt="{n} — photo {i+1}" decoding="async"'+(' fetchpriority="high"' if i==0 else "" if i==1 else ' loading="lazy"')+'></figure>'
+        for i,x in enumerate(im))
+    many=len(im)>1
+    dots=('<div class="gal-dots">'+"".join(f'<button type="button" aria-label="Photo {i+1}"></button>' for i in range(len(im)))+'</div>') if many else ""
+    thumbs=('<div class="gal-thumbs">'+"".join(f'<button type="button" aria-label="Photo {i+1}"><img src="{u}{x}" alt="" loading="lazy"></button>' for i,x in enumerate(im))+'</div>') if many else ""
+    nav=('<button type="button" class="gal-nav prev" aria-label="Photo précédente">'+ARROW%"M15 5l-7 7 7 7"+'</button>'
+         '<button type="button" class="gal-nav next" aria-label="Photo suivante">'+ARROW%"M9 5l7 7-7 7"+'</button>') if many else ""
+    gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{dots}{thumbs}</div>'
+    trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li><li>Livraison partout au Maroc · <span class="ar" dir="rtl">التوصيل لجميع مدن المغرب</span></li></ul>'
+    oldp=f"<s>{old} DH</s>" if off else ""
+    feats="".join(
+        f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{im[(i+1)%len(im)]}" alt="{n}"></div>'
+        f'<div><h2 dir="auto">{e(f["t"])}</h2><p dir="auto">{e(f["d"])}</p></div></article>' for i,f in enumerate(p.get("features",[]))) if im else ""
+    feats=f'<div class="feats">{feats}</div>' if feats else ""
+    ld=json.dumps({"@context":"https://schema.org","@type":"Product","name":p["name_fr"],"brand":{"@type":"Brand","name":"Kaleno"},
+        "image":[f"{S}/{i}" for i in im if not is_gif(i)] or [f"{S}/{cv}"],"description":desc,
+        "offers":{"@type":"Offer","priceCurrency":"MAD","price":price,"availability":"https://schema.org/InStock","url":f'{S}/p/{p["slug"]}/'}},ensure_ascii=False)
+    d155=e(desc[:155])
+    wave_top='<svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg>'
+    return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{n} — Kaleno</title><meta name="description" content="{d155}"><meta name="theme-color" content="#172b3d"><link rel="canonical" href="{S}/p/{p["slug"]}/">
+<meta property="og:type" content="product"><meta property="og:title" content="{n}"><meta property="og:description" content="{d155}"><meta property="og:url" content="{S}/p/{p["slug"]}/"><meta property="og:image" content="{S}/{cv}"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{u}assets/icon.png"><link rel="apple-touch-icon" href="{u}assets/icon.png"><link rel="preload" as="image" href="{u}{im[0]}" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{u}style.css?v={V}">
+<script type="application/ld+json">{ld}</script></head><body class="has-stk">
+<header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="phone-ic" href="tel:{tel}" aria-label="Appeler Kaleno au {show}">{PHONE}</a></div></header>
+<main>
+<section class="pfold"><div class="pfold-in">{gallery}
+<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><b>{price}<small>DH</small></b>{oldp}</div>
+<a class="btn" id="cta" href="#order">Commander / اطلب الآن</a>{trust}</div></div>
+<svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
+<section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
+<section class="order">{wave_top.replace("f-deep","f-deep")}
+<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-wa="{wa}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p>Paiement à la livraison · الدفع عند الاستلام</p>
+<div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b>{price} DH</b></span></div>
+<input name="nom" autocomplete="name" placeholder="Nom complet | الاسم الكامل" required><input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="Téléphone | رقم الهاتف" required>
+<textarea name="adr" rows="3" autocomplete="street-address" placeholder="Adresse + ville | العنوان الكامل والمدينة" required></textarea><button class="btn">Confirmer la commande — {price} DH</button>
+<p class="fm-help">Une question ? <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
+</main>
+<footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
+<div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
+<script src="{u}app.js?v={V}"></script></body></html>'''
 def rebuild():
     c,P=rj(CF,{}),rj(PJ,[]);(R/"p").mkdir(exist_ok=True);keep={p["slug"] for p in P}
     for d in (R/"p").iterdir():
@@ -45,9 +88,11 @@ def save(b):
     while not old and any(p["slug"]==s for p in P):s+="-2"
     out=[]
     for i in b["images"]:
-        m=re.match(r"data:image/(jpeg|png|webp);base64,(.+)$",i,re.S)
+        m=re.match(r"data:image/(jpeg|png|webp|gif);base64,(.+)$",i,re.S)
         if m:
-            raw=base64.b64decode(m.group(2));rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
+            raw=base64.b64decode(m.group(2))
+            if m.group(1)=="gif" and raw[:3]!=b"GIF":continue
+            rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
             (R/rel).write_bytes(raw);out.append(rel)
         elif i.startswith("assets/products/"):out.append(i)
     p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":b.get("features",[]),"desc":b.get("desc","").strip(),"updated":dt.date.today().isoformat()}
@@ -62,11 +107,14 @@ def publish():
         if rc:return {"ok":False,"log":o}
     rc,o=git("push");log.append(o);return {"ok":rc==0,"log":"\n".join(log)}
 UA={"User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36","Accept-Language":"en-US,en;q=0.9,fr;q=0.8"}
+GIF_MAX=8*1024*1024
+GIF_RE=re.compile(r"\.gif(\?|#|/|$)",re.I)
+BAD=r"logo|icon|sprite|avatar|pixel|blank|loading|spinner|/\d{1,2}x\d{1,2}"
 def get(u,ref=None,mx=3000000):
     if not u.startswith(("http://","https://")):raise ValueError("URL invalide")
     h=dict(UA)
     if ref:h["Referer"]=ref
-    with urllib.request.urlopen(urllib.request.Request(u,headers=h),timeout=15) as r:return r.read(mx)
+    with urllib.request.urlopen(urllib.request.Request(u,headers=h),timeout=20) as r:return r.read(mx)
 def rank(items):
     def sc(x):
         w,h=x.get("w",0),x.get("h",0)
@@ -75,30 +123,51 @@ def rank(items):
     for x in items:
         (b if x["host"] in seen else a).append(x);seen.add(x["host"])
     return a+b
-def bing(q):
+def keep(s,gif):
+    """photos : on écarte svg/gif · GIF : on ne garde que les .gif"""
+    if gif:return bool(GIF_RE.search(s))
+    return not re.search(r"\.(svg|gif)(\?|$)",s,re.I)
+def bing(q,gif=False):
     out=[]
-    for f in("+filterui:imagesize-large+filterui:aspect-square",""):
+    if gif and "gif" not in q.lower():q+=" gif"
+    for f in(("+filterui:photo-animatedgif","") if gif else ("+filterui:imagesize-large+filterui:aspect-square","")):
         t=get("https://www.bing.com/images/search?q="+urllib.parse.quote(q)+"&qft="+f+"&form=HDRSC2").decode("utf8","ignore")
         for ch in t.split('class="iusc"')[1:]:
             try:d=json.loads(html.unescape(re.search(r' m="([^"]+)"',ch).group(1)))
             except Exception:continue
             s=d.get("murl","")
-            if not s.startswith("http") or re.search(r"\.(svg|gif)(\?|$)",s,re.I):continue
+            if not s.startswith("http") or not keep(s,gif):continue
             w=re.search(r"(\d{3,5})\s*[x×]\s*(\d{3,5})",ch[:3000])
             out.append({"src":s,"t":d.get("turl",""),"host":urlparse(s).netloc,"w":int(w[1]) if w else 0,"h":int(w[2]) if w else 0})
         if not out:
             for u in re.findall(r'murl(?:&quot;|")\s*:\s*(?:&quot;|")(https?://.*?)(?:&quot;|")',t):
-                if not re.search(r"\.(svg|gif)(\?|$)",u,re.I):out.append({"src":u,"t":"","host":urlparse(u).netloc,"w":0,"h":0})
+                if keep(u,gif):out.append({"src":u,"t":"","host":urlparse(u).netloc,"w":0,"h":0})
         if len(out)>=8:break
     return rank(out)[:40]
-def ddg(q):
+def ddg(q,gif=False):
+    if gif and "gif" not in q.lower():q+=" gif"
     t=get("https://duckduckgo.com/?q="+urllib.parse.quote(q)+"&iax=images&ia=images").decode("utf8","ignore")
     v=re.search(r'vqd=["\']?([\d-]+)',t)
     if not v:return []
-    j=json.loads(get("https://duckduckgo.com/i.js?l=us-en&o=json&q="+urllib.parse.quote(q)+"&vqd="+v.group(1)+"&f=,,,,,&p=1",ref="https://duckduckgo.com/").decode("utf8","ignore"))
-    return rank([{"src":x["image"],"t":x.get("thumbnail",""),"host":urlparse(x["image"]).netloc,"w":x.get("width",0),"h":x.get("height",0)} for x in j.get("results",[]) if not re.search(r"\.(svg|gif)(\?|$)",x["image"],re.I)])[:40]
-def pageimgs(u):
-    t=get(u,mx=2500000).decode("utf8","ignore").replace("\\/","/");c=[]
+    j=json.loads(get("https://duckduckgo.com/i.js?l=us-en&o=json&q="+urllib.parse.quote(q)+"&vqd="+v.group(1)+"&f="+(",,,type:gif,," if gif else ",,,,,")+"&p=1",ref="https://duckduckgo.com/").decode("utf8","ignore"))
+    return rank([{"src":x["image"],"t":x.get("thumbnail",""),"host":urlparse(x["image"]).netloc,"w":x.get("width",0),"h":x.get("height",0)} for x in j.get("results",[]) if keep(x["image"],gif)])[:40]
+def gif_links(t,base):
+    """tous les .gif trouvés dans une page (og:image d'abord, puis <img>, puis liens bruts)"""
+    t=t.replace("\\/","/").replace("\\u002F","/");c=[]
+    c+=re.findall(r'<meta[^>]+(?:og:image|twitter:image)[^>]*content=["\']([^"\']+)',t)
+    c+=re.findall(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:og:image|twitter:image)',t)
+    c+=re.findall(r'<img[^>]+(?:data-src|data-original|src)=["\']([^"\']+)',t)
+    c+=re.findall(r'https?://[^"\'\s<>\\]+?\.gif(?:\?[^"\'\s<>\\]*)?',t)
+    out=[];seen=set()
+    for s in c:
+        s=urljoin(base,html.unescape(s))
+        if s in seen or not s.startswith("http") or not GIF_RE.search(s) or re.search(BAD,s,re.I):continue
+        seen.add(s);out.append(s)
+    return out
+def pageimgs(u,gif=False):
+    t=get(u,mx=2500000).decode("utf8","ignore").replace("\\/","/")
+    if gif:return [{"src":s,"t":"","host":urlparse(s).netloc,"gif":True} for s in gif_links(t,u)[:40]]
+    c=[]
     c+=re.findall(r'<meta[^>]+(?:og:image|twitter:image)[^>]*content=["\']([^"\']+)',t)
     c+=re.findall(r'<img[^>]+(?:data-src|data-original|src)=["\']([^"\']+)',t)
     c+=re.findall(r'https?://[^"\'\s<>\\]+?\.(?:jpe?g|png|webp)',t)
@@ -108,24 +177,41 @@ def pageimgs(u):
         if s in seen or not s.startswith("http") or re.search(r"logo|icon|sprite|avatar|pixel|blank|loading|\.svg|\.gif|/\d{1,2}x\d{1,2}",s,re.I):continue
         seen.add(s);out.append({"src":s,"t":s,"host":urlparse(s).netloc})
     return out[:40]
-def grab(u):
-    p=urlparse(u);d=get(u,ref=p.scheme+"://"+p.netloc+"/",mx=10000000)
-    k="jpeg" if d[:2]==b"\xff\xd8" else "png" if d[:4]==b"\x89PNG" else "webp" if d[:4]==b"RIFF" and d[8:12]==b"WEBP" else None
+def sniff(d):
+    if d[:6] in(b"GIF87a",b"GIF89a"):return "gif"
+    if d[:2]==b"\xff\xd8":return "jpeg"
+    if d[:4]==b"\x89PNG":return "png"
+    if d[:4]==b"RIFF" and d[8:12]==b"WEBP":return "webp"
+def grab(u,gif=False,_sub=False):
+    p=urlparse(u);d=get(u,ref=p.scheme+"://"+p.netloc+"/",mx=10000001);k=sniff(d)
+    if k=="gif":
+        if len(d)>GIF_MAX:raise ValueError("GIF trop lourd (%.1f Mo, max 8 Mo)"%(len(d)/1048576))
+        return {"ok":True,"gif":True,"size":len(d),"data":"data:image/gif;base64,"+base64.b64encode(d).decode()}
+    if gif:
+        if d[4:8]==b"ftyp" or d[:4]==b"\x1aE\xdf\xa3":raise ValueError("Ce lien est une vidéo (MP4/WebM), pas un GIF. Cherche le lien qui finit par .gif")
+        if not k and not _sub:   # une page web (Giphy, Tenor, fiche produit…) : on y cherche un GIF
+            for c in gif_links(d.decode("utf8","ignore"),u)[:6]:
+                try:return grab(c,True,True)
+                except Exception:continue
+            raise ValueError("Aucun GIF trouvé sur ce lien")
+        raise ValueError("Ce lien n'est pas un GIF")
     if not k:raise ValueError("format non supporté")
+    if len(d)>10000000:raise ValueError("image trop lourde")
     return {"ok":True,"data":f"data:image/{k};base64,"+base64.b64encode(d).decode()}
 def web(path,b):
     try:
+        gif=bool(b.get("gif"))
         if path=="images":
             why=[]
             for f in(bing,ddg):
                 try:
-                    r=f(b["q"])
-                    if r:return {"ok":True,"items":r}
+                    r=f(b["q"],gif)
+                    if r:return {"ok":True,"items":[dict(x,gif=True) for x in r] if gif else r}
                     why.append(f.__name__+": 0 résultat")
                 except Exception as e:why.append(f.__name__+": "+str(e)[:70])
-            return {"ok":False,"err":"Recherche impossible ("+" | ".join(why)+"). Colle plutôt le lien d'une page produit."}
-        if path=="pageimgs":return {"ok":True,"items":pageimgs(b["url"])}
-        return grab(b["url"])
+            return {"ok":False,"err":"Recherche impossible ("+" | ".join(why)+"). "+("Colle plutôt le lien du GIF." if gif else "Colle plutôt le lien d'une page produit.")}
+        if path=="pageimgs":return {"ok":True,"items":pageimgs(b["url"],gif)}
+        return grab(b["url"],gif)
     except Exception as e:return {"ok":False,"err":"Erreur : "+str(e)[:160]}
 def api(path,b):
     if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{})}
@@ -147,31 +233,43 @@ class H(BaseHTTPRequestHandler):
             if s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
             return s.send(200,json.dumps(api(p[5:],None)),"application/json")
         f=(R/(p.lstrip("/") or "index.html"));f=f/"index.html" if f.is_dir() else f
-        if f.resolve().is_relative_to(R) and f.suffix in(".html",".css",".js",".json",".png",".jpg",".webp",".xml") and f.exists():
-            return s.send(200,f.read_bytes(),{"html":"text/html;charset=utf-8","css":"text/css","js":"text/javascript","json":"application/json","xml":"text/xml"}.get(f.suffix[1:],"image/"+f.suffix[1:]))
+        if f.resolve().is_relative_to(R) and f.suffix in(".html",".css",".js",".json",".png",".jpg",".webp",".gif",".svg",".woff2",".xml") and f.exists():
+            return s.send(200,f.read_bytes(),{"html":"text/html;charset=utf-8","css":"text/css","js":"text/javascript","json":"application/json","xml":"text/xml","svg":"image/svg+xml","jpg":"image/jpeg","woff2":"font/woff2"}.get(f.suffix[1:],"image/"+f.suffix[1:]))
         s.send(404,"404","text/plain")
     def do_POST(s):
         if not s.ok() or s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
         b=json.loads(s.rfile.read(int(s.headers.get("Content-Length",0))) or "{}");s.send(200,json.dumps(api(s.path[5:],b)),"application/json")
 UI='''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kaleno Admin</title>
-<style>body{font:15px system-ui;background:#f4efe6;color:#0a5c5b;margin:0}main{max-width:760px;margin:auto;padding:16px}h1{color:#0e7c7b}.c{background:#fff;border-radius:18px;padding:16px;margin:12px 0}
-input,textarea{width:100%;padding:10px;margin:4px 0 10px;border:1px solid #cdd;border-radius:10px;font:inherit;box-sizing:border-box}button{background:#ff8a5b;color:#0a5c5b;border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}
-.g{background:#0e7c7b;color:#fff}.r{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #eee}#IM img,#CD img{width:72px;height:72px;object-fit:cover;border-radius:12px;margin:3px;cursor:pointer}</style>
-<main><h1>Kaleno · Admin</h1><div class=c><b>Produits</b><div id=L></div></div>
+<style>:root{--deep:#172b3d;--coral:#ff8a5b;--cream:#fff6ea;--lagoon:#21445e;--ink:#0f1e2e}
+body{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--cream);color:var(--ink);margin:0}
+header{background:var(--deep);padding:14px 16px}header div{max-width:760px;margin:auto;display:flex;align-items:center;gap:14px}header img{height:30px}header span{color:var(--cream);opacity:.75;font-weight:600}
+main{max-width:760px;margin:auto;padding:16px}.c{background:#fff;border-radius:22px;padding:16px;margin:12px 0}
+input,textarea{width:100%;padding:10px 12px;margin:4px 0 10px;border:1px solid #cfdad7;border-radius:12px;font:inherit;box-sizing:border-box;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid var(--coral);border-color:var(--coral)}
+button{background:var(--coral);color:var(--ink);border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.06)}
+.g{background:var(--deep);color:var(--cream)}.r{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #eee}
+.t{position:relative;display:inline-block;margin:3px;cursor:pointer;vertical-align:top}.t img{width:72px;height:72px;object-fit:cover;border-radius:12px;display:block;background:#eef3f2}
+.t em{position:absolute;left:4px;bottom:4px;background:var(--coral);color:var(--ink);font:800 10px/1 system-ui;font-style:normal;padding:3px 5px;border-radius:99px}
+.seg{display:inline-flex;background:#e8f0ee;border-radius:99px;padding:4px;gap:4px;margin:4px 0 8px}.seg button{background:transparent;color:var(--ink);padding:7px 16px}.seg button.on{background:var(--deep);color:#fff}
+.gl{background:var(--cream);border-radius:16px;padding:12px;margin:8px 0 12px}small{color:#456}hr{border:0;border-top:1px solid #e3ebe9;margin:14px 0}</style>
+<header><div><img src=/assets/logo.svg alt=Kaleno><span>Admin</span></div></header><main><div class=c><b>Produits</b><div id=L></div></div>
 <div class=c><b>Produit (ajouter / modifier)</b><br><br>Nom FR<input id=nf>الاسم AR<input id=na dir=rtl>Prix DH<input id=pr type=number>Ancien prix (optionnel)<input id=op type=number>
-Photos (la 1ère = principale · clic sur une photo = supprimer)<input id=fi type=file accept=image/* multiple><div id=IM></div>
-Recherche automatique des photos (nom du produit, idéalement en anglais)<input id=q placeholder="ex: foldable portable washing machine 12L"><input id=pg placeholder="ou colle le lien d'une page produit (optionnel)"><button class=g onclick=au()>🔎 Trouver les photos automatiquement</button> <small id=st></small><div id=CD></div>
+Photos et GIF (la 1ère = principale · clic sur une image = supprimer)<input id=fi type=file accept=image/* multiple><div id=IM></div>
+<div class=gl><b>🎞️ Tu as un GIF ? Colle juste son lien</b><input id=gl placeholder="https://…/mon-gif.gif   (ou le lien d'une page Giphy / Tenor)"><button class=g onclick=ag()>➕ Ajouter ce GIF</button> <small id=gs>Le GIF garde son animation (max 8 Mo).</small></div>
+Recherche automatique<br><span class=seg><button id=m_p class=on onclick="sm('photo')">📷 Photos</button><button id=m_g onclick="sm('gif')">🎞️ GIF</button></span>
+<input id=q placeholder="ex: foldable portable washing machine 12L"><input id=pg placeholder="ou colle le lien d'une page produit (optionnel)"><button class=g id=sb onclick=au()>🔎 Trouver les photos automatiquement</button> <small id=st></small><div id=CD></div>
 Avantages — une ligne chacun : titre | texte<textarea id=ft rows=5></textarea>Description<textarea id=ds rows=3></textarea><button onclick=sv()>Enregistrer</button> <button class=g onclick=rs()>Nouveau</button></div>
 <div class=c><b>Réglages</b><br><br>Site (URL)<input id=c_site>WhatsApp (212...)<input id=c_whatsapp>Google Sheet (URL Apps Script)<input id=c_sheet><button onclick=cf()>Enregistrer</button></div>
 <div class=c><button class=g onclick=pb()>🚀 Publier le site</button><pre id=lg></pre></div></main>
 <script>const T="@@T@@",$=i=>document.getElementById(i);let E=null,M=[],S;
 const api=async(p,b)=>(await fetch("/api/"+p,{method:b?"POST":"GET",headers:{"X-Token":T},body:b?JSON.stringify(b):undefined})).json();
 async function ld(){S=await api("state");$("L").innerHTML=S.products.map(p=>`<div class=r><span>${p.name_fr} — ${p.price} DH</span><span><a href="/p/${p.slug}/" target=_blank>↗</a> <button class=g onclick="ed('${p.slug}')">Modifier</button> <button onclick="dl('${p.slug}')">×</button></span></div>`).join("")||"Aucun produit.";["site","whatsapp","sheet"].forEach(k=>$("c_"+k).value=S.config[k]||"")}
-const pt=()=>$("IM").innerHTML=M.map((s,i)=>`<img src="${s}" onclick="M.splice(${i},1);pt()">`).join("");
+const isg=s=>s.startsWith("data:image/gif")||/[.]gif([?]|$)/i.test(s);
+const pt=()=>$("IM").innerHTML=M.map((s,i)=>`<span class=t onclick="M.splice(${i},1);pt()"><img src="${s}">${isg(s)?"<em>GIF</em>":""}</span>`).join("");
+const rd=f=>new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(f)});
 const im=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
 const cv=(i,m)=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c};
 const sz=async f=>cv(await im(typeof f=="string"?f:URL.createObjectURL(f)),1200).toDataURL("image/jpeg",.82);
-$("fi").onchange=async()=>{for(const f of $("fi").files)M.push(await sz(f));$("fi").value="";pt()};
+$("fi").onchange=async()=>{for(const f of $("fi").files){if(f.type=="image/gif"){if(f.size>8388608){alert("GIF trop lourd (max 8 Mo) : "+f.name);continue}M.push(await rd(f))}else M.push(await sz(f))}$("fi").value="";pt()};
 function rs(){E=null;M=[];["nf","na","pr","op","ft","ds"].forEach(i=>$(i).value="");pt()}
 function ed(s){const p=S.products.find(x=>x.slug==s);E=s;M=[...p.images];$("nf").value=p.name_fr;$("na").value=p.name_ar;$("pr").value=p.price;$("op").value=p.old_price||"";$("ft").value=p.features.map(f=>f.t+" | "+f.d).join("\\n");$("ds").value=p.desc;pt();scrollTo(0,300)}
 async function sv(){const f=$("ft").value.split("\\n").filter(x=>x.trim()).map(l=>{const[a,...b]=l.split("|");return{t:a.trim(),d:b.join("|").trim()}});
@@ -181,9 +279,23 @@ async function cf(){await api("config",{site:$("c_site").value,whatsapp:$("c_wha
 async function pb(){$("lg").textContent="...";const r=await api("publish",{});$("lg").textContent=(r.ok?"✅ Publié\\n":"❌ Erreur\\n")+r.log}
 let CD=[];
 const hs=i=>{const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");x.drawImage(i,0,0,8,8);const d=x.getImageData(0,0,8,8).data,g=[];for(let p=0;p<64;p++)g.push(d[p*4]+d[p*4+1]+d[p*4+2]);const a=g.reduce((s,v)=>s+v)/64;return g.map(v=>v>a?1:0)};
-const cd=()=>$("CD").innerHTML=CD.filter(x=>!x.used).slice(0,24).map(x=>`<img src="${x.t||x.src}" referrerpolicy="no-referrer" title="${x.host}" onclick="pk(${CD.indexOf(x)})">`).join("");
-async function pk(i){const g=await api("grab",{url:CD[i].src});if(!g.ok)return alert(g.err);M.push(await sz(g.data));CD[i].used=1;pt();cd()}
-async function au(){const st=$("st"),u=$("pg").value.trim(),n=Math.max(2,$("ft").value.split("\\n").filter(x=>x.trim()).length+1)-M.length;
+const cd=()=>$("CD").innerHTML=CD.filter(x=>!x.used).slice(0,24).map(x=>`<span class=t onclick="pk(${CD.indexOf(x)})"><img src="${x.gif?x.src:(x.t||x.src)}" data-t="${x.t||""}" loading=lazy referrerpolicy="no-referrer" title="${x.host}" onerror="if(this.dataset.t&&this.src!=this.dataset.t)this.src=this.dataset.t">${x.gif?"<em>GIF</em>":""}</span>`).join("");
+async function pk(i){const g=await api("grab",{url:CD[i].src,gif:!!CD[i].gif});if(!g.ok)return alert(g.err);M.push(g.gif?g.data:await sz(g.data));CD[i].used=1;pt();cd()}
+let MODE="photo";
+function sm(m){MODE=m;$("m_p").className=m=="photo"?"on":"";$("m_g").className=m=="gif"?"on":"";CD=[];cd();$("st").textContent="";
+ $("sb").textContent=m=="gif"?"🔎 Chercher des GIF":"🔎 Trouver les photos automatiquement";
+ $("q").placeholder=m=="gif"?"ex: foldable washing machine (on ajoute « gif » tout seul)":"ex: foldable portable washing machine 12L";
+ $("pg").placeholder=m=="gif"?"ou colle le lien d'une page qui contient des GIF (optionnel)":"ou colle le lien d'une page produit (optionnel)"}
+async function ag(){const s=$("gs"),u=$("gl").value.trim();if(!u){s.textContent="Colle d'abord le lien du GIF.";return}
+ s.textContent="Téléchargement du GIF…";const g=await api("grab",{url:u,gif:true});
+ if(!g.ok){s.textContent="❌ "+g.err;return}
+ M.push(g.data);pt();$("gl").value="";s.textContent=`✅ GIF ajouté (${(g.size/1048576).toFixed(1)} Mo). Clique « Enregistrer » pour le garder.`}
+$("gl").onkeydown=e=>{if(e.key=="Enter")ag()};
+async function au(){const st=$("st"),u=$("pg").value.trim();
+ if(MODE=="gif"){st.textContent="Recherche de GIF…";const r=await api(u?"pageimgs":"images",{q:$("q").value||$("nf").value,url:u,gif:true});
+  if(!r.ok||!r.items.length){CD=[];cd();st.textContent=r.err||"Aucun GIF trouvé. Essaie d'autres mots, ou colle le lien du GIF dans la case du haut.";return}
+  CD=r.items.map(x=>({...x,gif:true}));cd();st.textContent=`✅ ${CD.length} GIF trouvés — clique sur celui que tu veux ajouter.`;return}
+ const n=Math.max(2,$("ft").value.split("\\n").filter(x=>x.trim()).length+1)-M.length;
  if(n<=0){st.textContent="Tu as déjà assez de photos.";return}
  st.textContent="Recherche…";const r=await api(u?"pageimgs":"images",{q:$("q").value||$("nf").value,url:u});
  if(!r.ok||!r.items.length){st.textContent=r.err||"Aucun résultat. Essaie un nom en anglais ou colle le lien d'une page produit.";return}
