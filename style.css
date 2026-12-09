@@ -1,0 +1,21 @@
+:root{--o:#ff8a5b;--t:#0e7c7b;--d:#0a5c5b;--c:#f4efe6}
+*{box-sizing:border-box}body{margin:0;background:var(--c);color:var(--d);font:16px/1.6 Poppins,Cairo,sans-serif;padding-bottom:78px}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}.w{max-width:980px;margin:auto;padding:0 18px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;max-width:980px;margin:auto}header img{height:40px}
+.btn,button{background:var(--o);color:var(--d);border:0;border-radius:99px;padding:13px 26px;font:700 16px Poppins,Cairo,sans-serif;cursor:pointer;display:inline-block}
+.hero{text-align:center;padding:30px 18px}.hero img{height:90px;margin:auto}.hero h1{font-size:clamp(24px,5vw,40px);margin:14px 0 4px}
+.ar{font-family:Cairo,sans-serif;color:var(--t);font-weight:700}.chips{color:var(--t);letter-spacing:2px;font-weight:600;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;padding:20px 0 50px}
+.card{background:#fff;border-radius:24px;padding:12px;transition:.2s}.card:hover{transform:translateY(-4px)}
+.card img{aspect-ratio:1;object-fit:cover;border-radius:18px;width:100%}.card h3{margin:10px 4px 0;font-size:15px}
+.pr{display:inline-block;background:var(--o);padding:2px 14px;border-radius:99px;font-weight:700;margin:6px 4px}
+.blob{background:var(--t);padding:14px;border-radius:60% 40% 55% 45%/50% 60% 40% 50%}
+.blob img{border-radius:inherit;aspect-ratio:1;object-fit:cover;width:100%}
+.blk{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;margin:44px 0}.blk.r .blob{order:2}
+.blk h1,.blk h2{margin:0 0 6px}.pp{font-size:34px;font-weight:800}.pp s{font-size:18px;opacity:.5}
+@media(max-width:700px){.blk{grid-template-columns:1fr;gap:14px}.blk.r .blob{order:0}}
+.fm{background:var(--t);color:#fff;border-radius:32px;padding:26px;margin:40px 0}.fm h2{margin:0}
+.fm input,.fm textarea{width:100%;padding:14px;border:0;border-radius:14px;margin:6px 0;font:inherit;color:var(--d)}.fm button{width:100%;margin-top:8px}
+.ok{font-size:20px;text-align:center;font-weight:700}
+.stk{position:fixed;bottom:0;left:0;right:0;padding:10px;background:#fff;text-align:center;box-shadow:0 -4px 16px #0002;z-index:9}
+.ft{background:var(--t);color:#fff;text-align:center;padding:50px 18px 30px;border-radius:50% 50% 0 0/40px 40px 0 0;margin-top:40px}
