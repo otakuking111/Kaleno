@@ -13,7 +13,8 @@ def wj(p,d):p.write_text(json.dumps(d,ensure_ascii=False,indent=1),"utf8")
 def slug(s):
     s=unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+","-",s).strip("-")[:60] or "produit"
-PHONE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>'
+WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.16-.48-.29z"/></svg>'
+CATS=("gadgets","cosmetique","complements","bien-etre")
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
 def is_gif(s):return bool(re.search(r"\.gif(\?|$)",s,re.I))
 def cover(im):return next((i for i in im if not is_gif(i)),im[0] if im else "")
@@ -56,7 +57,7 @@ def page(p,c):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{u}style.css?v={V}">
 <script type="application/ld+json">{ld}</script></head><body class="has-stk">
-<header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="phone-ic" href="tel:{tel}" aria-label="Appeler Kaleno au {show}">{PHONE}</a></div></header>
+<header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></header>
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
 <div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><b>{price}<small>DH</small></b>{oldp}</div>
@@ -95,7 +96,7 @@ def save(b):
             rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
             (R/rel).write_bytes(raw);out.append(rel)
         elif i.startswith("assets/products/"):out.append(i)
-    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":b.get("features",[]),"desc":b.get("desc","").strip(),"updated":dt.date.today().isoformat()}
+    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":b.get("features",[]),"desc":b.get("desc","").strip(),"category":b.get("category") if b.get("category") in CATS else "gadgets","updated":dt.date.today().isoformat()}
     if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo obligatoires."}
     wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);rebuild();return {"ok":True}
 def git(*a):
@@ -244,7 +245,7 @@ UI='''<!doctype html><meta charset=utf-8><meta name=viewport content="width=devi
 body{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--cream);color:var(--ink);margin:0}
 header{background:var(--deep);padding:14px 16px}header div{max-width:760px;margin:auto;display:flex;align-items:center;gap:14px}header img{height:30px}header span{color:var(--cream);opacity:.75;font-weight:600}
 main{max-width:760px;margin:auto;padding:16px}.c{background:#fff;border-radius:22px;padding:16px;margin:12px 0}
-input,textarea{width:100%;padding:10px 12px;margin:4px 0 10px;border:1px solid #cfdad7;border-radius:12px;font:inherit;box-sizing:border-box;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid var(--coral);border-color:var(--coral)}
+input,textarea,select{width:100%;padding:10px 12px;margin:4px 0 10px;border:1px solid #cfdad7;border-radius:12px;font:inherit;box-sizing:border-box;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid var(--coral);border-color:var(--coral)}
 button{background:var(--coral);color:var(--ink);border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.06)}
 .g{background:var(--deep);color:var(--cream)}.r{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #eee}
 .t{position:relative;display:inline-block;margin:3px;cursor:pointer;vertical-align:top}.t img{width:72px;height:72px;object-fit:cover;border-radius:12px;display:block;background:#eef3f2}
@@ -252,7 +253,7 @@ button{background:var(--coral);color:var(--ink);border:0;border-radius:99px;padd
 .seg{display:inline-flex;background:#e8f0ee;border-radius:99px;padding:4px;gap:4px;margin:4px 0 8px}.seg button{background:transparent;color:var(--ink);padding:7px 16px}.seg button.on{background:var(--deep);color:#fff}
 .gl{background:var(--cream);border-radius:16px;padding:12px;margin:8px 0 12px}small{color:#456}hr{border:0;border-top:1px solid #e3ebe9;margin:14px 0}</style>
 <header><div><img src=/assets/logo.svg alt=Kaleno><span>Admin</span></div></header><main><div class=c><b>Produits</b><div id=L></div></div>
-<div class=c><b>Produit (ajouter / modifier)</b><br><br>Nom FR<input id=nf>الاسم AR<input id=na dir=rtl>Prix DH<input id=pr type=number>Ancien prix (optionnel)<input id=op type=number>
+<div class=c><b>Produit (ajouter / modifier)</b><br><br>Nom FR<input id=nf>الاسم AR<input id=na dir=rtl>Prix DH<input id=pr type=number>Ancien prix (optionnel)<input id=op type=number>Catégorie<select id=ct><option value=gadgets>Gadgets</option><option value=cosmetique>Cosmétique</option><option value=complements>Compléments alimentaires</option><option value=bien-etre>Bien-être</option></select>
 Photos et GIF (la 1ère = principale · clic sur une image = supprimer)<input id=fi type=file accept=image/* multiple><div id=IM></div>
 <div class=gl><b>🎞️ Tu as un GIF ? Colle juste son lien</b><input id=gl placeholder="https://…/mon-gif.gif   (ou le lien d'une page Giphy / Tenor)"><button class=g onclick=ag()>➕ Ajouter ce GIF</button> <small id=gs>Le GIF garde son animation (max 8 Mo).</small></div>
 Recherche automatique<br><span class=seg><button id=m_p class=on onclick="sm('photo')">📷 Photos</button><button id=m_g onclick="sm('gif')">🎞️ GIF</button></span>
@@ -270,10 +271,10 @@ const im=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=
 const cv=(i,m)=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c};
 const sz=async f=>cv(await im(typeof f=="string"?f:URL.createObjectURL(f)),1200).toDataURL("image/jpeg",.82);
 $("fi").onchange=async()=>{for(const f of $("fi").files){if(f.type=="image/gif"){if(f.size>8388608){alert("GIF trop lourd (max 8 Mo) : "+f.name);continue}M.push(await rd(f))}else M.push(await sz(f))}$("fi").value="";pt()};
-function rs(){E=null;M=[];["nf","na","pr","op","ft","ds"].forEach(i=>$(i).value="");pt()}
-function ed(s){const p=S.products.find(x=>x.slug==s);E=s;M=[...p.images];$("nf").value=p.name_fr;$("na").value=p.name_ar;$("pr").value=p.price;$("op").value=p.old_price||"";$("ft").value=p.features.map(f=>f.t+" | "+f.d).join("\\n");$("ds").value=p.desc;pt();scrollTo(0,300)}
+function rs(){E=null;M=[];["nf","na","pr","op","ft","ds"].forEach(i=>$(i).value="");$("ct").value="gadgets";pt()}
+function ed(s){const p=S.products.find(x=>x.slug==s);E=s;M=[...p.images];$("nf").value=p.name_fr;$("na").value=p.name_ar;$("pr").value=p.price;$("op").value=p.old_price||"";$("ft").value=p.features.map(f=>f.t+" | "+f.d).join("\\n");$("ds").value=p.desc;$("ct").value=p.category||"gadgets";pt();scrollTo(0,300)}
 async function sv(){const f=$("ft").value.split("\\n").filter(x=>x.trim()).map(l=>{const[a,...b]=l.split("|");return{t:a.trim(),d:b.join("|").trim()}});
-const r=await api("save",{slug:E,name_fr:$("nf").value,name_ar:$("na").value,price:+$("pr").value,old_price:+$("op").value||0,images:M,features:f,desc:$("ds").value});alert(r.ok?"✅ Enregistré. Clique « Publier le site ».":r.err);if(r.ok){rs();ld()}}
+const r=await api("save",{slug:E,name_fr:$("nf").value,name_ar:$("na").value,price:+$("pr").value,old_price:+$("op").value||0,category:$("ct").value,images:M,features:f,desc:$("ds").value});alert(r.ok?"✅ Enregistré. Clique « Publier le site ».":r.err);if(r.ok){rs();ld()}}
 async function dl(s){if(confirm("Supprimer ?")){await api("delete",{slug:s});ld()}}
 async function cf(){await api("config",{site:$("c_site").value,whatsapp:$("c_whatsapp").value,sheet:$("c_sheet").value});alert("✅ Enregistré (toutes les pages mises à jour). Publie.")}
 async function pb(){$("lg").textContent="...";const r=await api("publish",{});$("lg").textContent=(r.ok?"✅ Publié\\n":"❌ Erreur\\n")+r.log}
