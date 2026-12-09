@@ -9,11 +9,13 @@ const grid=$("#grid");
 if(grid)(async()=>{
  try{
   const P=await(await fetch("products.json",{cache:"no-cache"})).json();
+  grid.dataset.n=Math.min(P.length,2);   // 1 seul produit → grande carte mise en avant
   grid.innerHTML=P.length?P.map(p=>{
    const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
-   return `<a class="card" href="p/${esc(p.slug)}/"><div class="card-img"><img src="${esc(cover(p))}" alt="" loading="lazy" decoding="async">${off?`<span class="badge">-${off}%</span>`:""}</div>`+
-    `<h3>${esc(p.name_fr)}</h3><p class="ar" dir="rtl">${esc(p.name_ar)}</p>`+
-    `<div class="price"><b>${esc(p.price)} DH</b>${off?`<s>${esc(p.old_price)} DH</s>`:""}</div></a>`}).join("")
+   return `<a class="card" href="p/${esc(p.slug)}/"><div class="card-img"><img src="${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${off?`<span class="badge">-${off}%</span>`:""}</div>`+
+    `<div class="card-b"><h3>${esc(p.name_fr)}</h3><p class="ar" dir="rtl">${esc(p.name_ar)}</p>`+
+    `<div class="price"><b>${esc(p.price)} DH</b>${off?`<s>${esc(p.old_price)} DH</s>`:""}</div>`+
+    `<span class="btn">Commander / اطلب الآن</span></div></a>`}).join("")
    :`<p class="empty">Bientôt : de nouvelles découvertes ✨</p>`;
  }catch(e){grid.innerHTML=`<p class="empty">Chargement impossible. Écrivez-nous sur <a href="https://wa.me/212754093492"><u>WhatsApp</u></a>.</p>`}
 })();
