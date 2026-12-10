@@ -108,7 +108,8 @@ def page(p,c):
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
 <input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
 <textarea name="adr" rows="2" autocomplete="street-address" placeholder="اكتب العنوان والمدينة / Votre adresse et votre ville" aria-label="العنوان والمدينة / Adresse et ville" required></textarea>
-<button class="btn">Commander / اطلب الآن</button></form></section>
+<button class="btn">Commander / اطلب الآن</button>
+<p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
 {avis_html(p["slug"])}
 </main>
 <footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
