@@ -17,6 +17,7 @@ WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.
 TRUCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>'
 CATS=("gadgets","cosmetique","complements","bien-etre")
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
+DOWN=ARROW%"M12 5v14M6 13l6 6 6-6"
 def is_gif(s):return bool(re.search(r"\.gif(\?|$)",s,re.I))
 def cover(im):return next((i for i in im if not is_gif(i)),im[0] if im else "")
 def fmt_phone(wa):
@@ -40,7 +41,7 @@ def page(p,c):
     nav=('<button type="button" class="gal-nav prev" aria-label="Photo précédente">'+ARROW%"M15 5l-7 7 7 7"+'</button>'
          '<button type="button" class="gal-nav next" aria-label="Photo suivante">'+ARROW%"M9 5l7 7-7 7"+'</button>') if many else ""
     gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{dots}{thumbs}</div>'
-    trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li><li><strong>Livraison gratuite</strong> partout au Maroc · <span class="ar" dir="rtl">التوصيل مجاني لجميع مدن المغرب</span></li></ul>'
+    trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li><li><a href="#order"><strong>Livraison gratuite</strong> partout au Maroc · <span class="ar" dir="rtl">التوصيل مجاني لجميع مدن المغرب</span></a></li></ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
     feats="".join(
         f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{im[(i+1)%len(im)]}" alt="{n}"></div>'
@@ -58,10 +59,11 @@ def page(p,c):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{u}style.css?v={V}">
 <script type="application/ld+json">{ld}</script></head><body class="has-stk">
-<header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></header>
+<a class="fbar" href="#order"><span class="fbar-in"><span class="fbar-tr" aria-hidden="true">{TRUCK}<i></i><i></i><i></i></span><b class="ar" dir="rtl">التوصيل مجاني</b><small>Livraison gratuite</small></span></a>
+<header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="top-cta" href="#order"><span class="ar" dir="rtl">اطلب الآن</span><i>{DOWN}</i></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
-<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><b>{price}<small>DH</small></b>{oldp}<div class="free"><span class="free-ic">{TRUCK}</span><span class="free-t"><b dir="rtl">التوصيل مجاني</b><small>Livraison gratuite</small></span></div></div>
+<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><b>{price}<small>DH</small></b>{oldp}</div>
 <a class="btn" id="cta" href="#order">Commander / اطلب الآن</a>{trust}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>

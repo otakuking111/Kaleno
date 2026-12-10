@@ -75,14 +75,22 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .perks b{font:700 12.5px/1.35 var(--fa);color:var(--deep)}
 .perks small{font:500 10.5px/1.3 var(--f);color:var(--lagoon);opacity:.85}
 @media(min-width:760px){.perks{display:flex;gap:12px}.perks li{padding:8px 18px 8px 12px}.perks b{font-size:14px}.perks small{font-size:12px}}
-/* catégories : puces cliquables, compteur transparent à droite */
-.chips{display:flex;gap:8px;margin:0 calc(var(--pad) * -1) clamp(12px,2vw,18px);padding:2px calc(var(--pad) + 14px) 4px var(--pad);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:inline-flex;align-items:center;gap:14px;height:34px;padding:0 12px 0 14px;border:1.5px solid rgba(33,68,94,.2);border-radius:99px;background:var(--white);color:var(--deep);font:600 12.5px/1 var(--f);white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
-.chip .n{margin-left:auto;font-size:11.5px;font-weight:600;opacity:.42;font-variant-numeric:tabular-nums}
-.chip:hover{border-color:var(--lagoon)}
-.chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--cream)}
-.chip[aria-pressed=true] .n{opacity:.6}
+/* catégories : un seul bouton qui ouvre la liste */
+.cat{position:relative;z-index:5;max-width:340px;margin:0 0 clamp(12px,2vw,18px)}
+.cat-btn{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 16px 0 8px;border:1.5px solid rgba(33,68,94,.2);border-radius:99px;background:var(--white);color:var(--deep);font:700 14px/1 var(--f);text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.cat-btn:hover,.cat-btn[aria-expanded=true]{border-color:var(--deep)}
+.cat-btn[aria-expanded=true]{box-shadow:0 8px 20px -12px rgba(15,30,46,.4)}
+.cat-ic{flex:none;width:30px;height:30px;padding:7px;border-radius:50%;background:var(--coral);fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+.cat-lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-n{font:600 12px/1 var(--f);opacity:.45;font-variant-numeric:tabular-nums}
+.cat-chev{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.cat-btn[aria-expanded=true] .cat-chev{transform:rotate(180deg)}
+.cat-list{position:absolute;top:calc(100% + 8px);left:0;right:0;padding:6px;border-radius:22px;background:var(--white);box-shadow:0 18px 40px -12px rgba(15,30,46,.4),0 0 0 1px rgba(15,30,46,.06)}
+.cat-list[hidden]{display:none}
+.cat-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:16px;background:transparent;color:var(--deep);font:600 14px/1.25 var(--f);text-align:left;cursor:pointer}
+.cat-opt:hover,.cat-opt:focus-visible{background:rgba(33,68,94,.08);outline:none}
+.cat-opt[aria-selected=true]{background:var(--deep);color:var(--cream)}
+.cat-opt .n{font-size:12px;font-weight:600;opacity:.5}
 /* grille : 3 par ligne, 2 sur écran étroit */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
 @media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -120,8 +128,11 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .top-in{max-width:1180px;margin:0 auto;padding:12px var(--pad);display:flex;align-items:center;justify-content:space-between}
 .top img{height:30px;width:auto}
 .top .ic-btn{width:40px;height:40px}
-.top .ic-btn.wa{background:var(--coral);color:var(--ink);box-shadow:none}
-.top .ic-btn.wa:hover{background:var(--coral-hi)}
+.top-act{display:flex;align-items:center;gap:10px}
+.top-cta{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 6px 0 16px;border-radius:99px;background:var(--coral);color:var(--ink);font:800 14.5px/1 var(--fa);white-space:nowrap;transition:background .15s,transform .15s}
+.top-cta:hover{background:var(--coral-hi)}.top-cta:active{transform:scale(.97)}
+.top-cta i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--deep);color:var(--coral);display:grid;place-items:center}
+.top-cta svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 /* ---------- Page produit : le haut de page (galerie + titre + prix) ---------- */
 .pfold{position:relative;background:var(--deep);color:var(--cream);padding-bottom:34px}
 .pfold-in{max-width:1180px;margin:0 auto;display:grid;gap:10px;padding-top:6px}
@@ -152,15 +163,6 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .pprice b{font:800 clamp(30px,8.6vw,46px)/1.05 var(--f);color:var(--coral);letter-spacing:-.02em}
 .pprice b small{font-size:.5em;font-weight:700;letter-spacing:0;margin-left:.35em}
 .pprice s{font:500 clamp(15px,4vw,20px) var(--f);opacity:.6}
-/* badge « livraison gratuite » (petit, dans la ligne du prix) */
-.free{display:flex;align-items:center;gap:8px;margin-left:4px;padding:4px 12px 4px 4px;border:1.3px dashed rgba(255,138,92,.8);border-radius:99px;background:rgba(255,246,234,.07)}
-.free-ic{flex:none;width:26px;height:26px;border-radius:50%;background:var(--coral);color:var(--ink);display:grid;place-items:center;overflow:hidden}
-.free-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.free-t{display:grid;justify-items:start;line-height:1.2}
-.free-t b{font:800 13px/1.2 var(--fa);color:var(--cream)}
-.free-t small{font:600 9.5px/1.2 var(--f);color:var(--coral);letter-spacing:.04em;text-transform:uppercase}
-@media(prefers-reduced-motion:no-preference){.free-ic svg{animation:drive 2.6s ease-in-out infinite}}
-@keyframes drive{0%,60%,100%{transform:translateX(0)}30%{transform:translateX(2px)}}
 .pinfo .btn{display:none;margin-top:18px;justify-self:start;padding:17px 38px;font-size:17px}
 .pinfo .trust{display:none}
 
@@ -254,3 +256,27 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .s-coral{stroke:var(--coral);fill:none;stroke-width:2.5}
 .ft-s{box-shadow:inset 0 1px 0 var(--line);padding-top:clamp(26px,4vw,40px)}
 .pinfo .trust .ar{color:inherit;font:600 14.5px/1.6 var(--fa)}
+
+/* clics → formulaire de commande */
+.gal-slide img,.feat-img img{cursor:pointer}
+.gal-slide .badge{pointer-events:none}
+.trust a:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Bandeau « livraison gratuite » (haut de la page produit) ---------- */
+.fbar{display:block;position:relative;background:var(--coral);color:var(--ink);transition:background .15s}
+.fbar:hover{background:var(--coral-hi)}
+.fbar-in{max-width:1180px;margin:0 auto;padding:8px var(--pad);display:flex;align-items:center;justify-content:center;gap:11px}
+.fbar b{font:800 15px/1.2 var(--fa)}
+.fbar small{display:inline-flex;align-items:center;gap:10px;font:700 10.5px/1.2 var(--f);letter-spacing:.07em;text-transform:uppercase;opacity:.75}
+.fbar small::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.7}
+.fbar-tr{position:relative;flex:none;display:grid;place-items:center;width:26px;height:22px}
+.fbar-tr svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.fbar-tr i{position:absolute;right:100%;height:2px;border-radius:2px;background:currentColor;opacity:0}
+.fbar-tr i:nth-of-type(1){top:6px;width:9px}.fbar-tr i:nth-of-type(2){top:11px;width:13px}.fbar-tr i:nth-of-type(3){top:16px;width:7px}
+@media(prefers-reduced-motion:no-preference){
+  .fbar-tr svg{animation:ride 1.2s ease-in-out infinite}
+  .fbar-tr i{animation:wind 1.2s ease-out infinite}
+  .fbar-tr i:nth-of-type(2){animation-delay:.25s}.fbar-tr i:nth-of-type(3){animation-delay:.5s}
+}
+@keyframes ride{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes wind{0%{opacity:0;transform:translateX(8px)}25%{opacity:.6}100%{opacity:0;transform:translateX(-6px)}}

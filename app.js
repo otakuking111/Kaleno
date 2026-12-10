@@ -10,7 +10,7 @@ if(grid)(async()=>{
  const CATS={gadgets:"Gadgets",cosmetique:"Cosmétique",complements:"Compléments alimentaires","bien-etre":"Bien-être"};
  // normalise : minuscules, sans accents français, sans tashkeel arabe, أ/إ/آ→ا، ى→ي، ة→ه
  const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g,"").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim();
- const chips=$$("#chips .chip"),q=$("#q"),panel=$("#srch"),sbtn=$("#sbtn"),S={cat:"all",q:""};
+ const opts=$$("#catlist .cat-opt"),cat=$("#cat"),cbtn=$("#catbtn"),clist=$("#catlist"),clb=$("#catlb"),cn=$("#catn"),q=$("#q"),panel=$("#srch"),sbtn=$("#sbtn"),S={cat:"all",q:""};
  let P=[];
  const card=p=>{
   const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
@@ -22,15 +22,22 @@ if(grid)(async()=>{
   const t=norm(S.q).split(" ").filter(Boolean).map(w=>w.length>3&&w.startsWith("ال")?w.slice(2):w);
   const hit=(p,k)=>t.every(w=>p[k].includes(w));
   const L=t.length?P.filter(p=>hit(p,"_h")).sort((a,b)=>hit(b,"_n")-hit(a,"_n")):S.cat==="all"?P:P.filter(p=>p.category===S.cat);
-  chips.forEach(c=>c.setAttribute("aria-pressed",String(!t.length&&c.dataset.c===S.cat)));
+  opts.forEach(o=>o.setAttribute("aria-selected",String(!t.length&&o.dataset.c===S.cat)));
+  const cur=opts.find(o=>o.dataset.c===S.cat);clb.textContent=t.length?"Résultats · نتائج":cur.querySelector(".lb").textContent;cn.textContent=t.length?L.length:cur.querySelector(".n").textContent;
   grid.innerHTML=L.length?L.map(card).join(""):`<p class="empty">${t.length?"Aucun résultat · لا توجد نتائج":"Bientôt · قريباً"}</p>`};
  const closeSearch=()=>{panel.hidden=true;sbtn.setAttribute("aria-expanded","false");q.value="";S.q="";render()};
  try{
   P=await(await fetch("products.json",{cache:"no-cache"})).json();
   P.forEach(p=>{p._n=norm([p.name_fr,p.name_ar,CATS[p.category]].join(" "));   // noms + catégorie
    p._h=norm([p._n,p.desc,...(p.features||[]).map(f=>f.t)].join(" "))});     // + description (résultats moins prioritaires)
-  chips.forEach(c=>{c.querySelector(".n").textContent=c.dataset.c==="all"?P.length:P.filter(p=>p.category===c.dataset.c).length;
-   c.onclick=()=>{S.cat=c.dataset.c;S.q="";q.value="";render();history.replaceState(null,"",S.cat==="all"?location.pathname+location.search:"#"+S.cat)}});
+  const menu=o=>{clist.hidden=!o;cbtn.setAttribute("aria-expanded",String(o))};
+  opts.forEach(c=>{c.querySelector(".n").textContent=c.dataset.c==="all"?P.length:P.filter(p=>p.category===c.dataset.c).length;
+   c.onclick=()=>{S.cat=c.dataset.c;S.q="";q.value="";menu(false);cbtn.focus();render();history.replaceState(null,"",S.cat==="all"?location.pathname+location.search:"#"+S.cat)}});
+  cbtn.onclick=()=>{const o=clist.hidden;menu(o);if(o)(opts.find(x=>x.getAttribute("aria-selected")==="true")||opts[0]).focus()};
+  clist.addEventListener("keydown",e=>{const k=e.key,n=opts.length,i=opts.indexOf(document.activeElement);
+   if(k==="ArrowDown"||k==="ArrowUp"||k==="Home"||k==="End"){e.preventDefault();opts[k==="Home"?0:k==="End"?n-1:(i+(k==="ArrowDown"?1:-1)+n)%n].focus()}else if(k==="Tab")menu(false)});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!clist.hidden){menu(false);cbtn.focus()}});
+  document.addEventListener("click",e=>{if(!cat.contains(e.target))menu(false)});
   const h=decodeURIComponent(location.hash.slice(1));if(CATS[h])S.cat=h;
   sbtn.onclick=()=>{if(panel.hidden){panel.hidden=false;sbtn.setAttribute("aria-expanded","true");q.focus()}else closeSearch()};
   $("#sx").onclick=closeSearch;
@@ -73,6 +80,9 @@ if(stk&&"IntersectionObserver" in window){
   if(e.target===ord)stk.classList.toggle("away",e.isIntersecting)}),{rootMargin:"0px 0px -12% 0px"});
  if(cta)io.observe(cta); if(ord)io.observe(ord);
 }else if(stk)stk.classList.add("show");
+
+/* ───────── Un clic sur une photo mène au formulaire ───────── */
+$$(".gal-slide img,.feat-img img").forEach(i=>i.addEventListener("click",()=>{const o=$("#order");if(o)o.scrollIntoView({behavior:"smooth",block:"start"})}));
 
 /* ───────── Commande ───────── */
 const f=$("#of");
