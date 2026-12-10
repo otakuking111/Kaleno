@@ -124,12 +124,21 @@ if(stk&&"IntersectionObserver" in window){
 }else if(stk)stk.classList.add("show");
 
 /* ───────── Un clic sur une photo mène au formulaire ───────── */
-/* « اطلب الآن » (tous les boutons) et les photos hors galerie : on descend au formulaire et le curseur arrive dans le champ « nom » */
-const goOrder=()=>{const o=$("#order"),n=$("#of [name=nom]");if(!o||!n)return false;
- o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
- try{n.focus({preventScroll:true})}catch(x){n.focus()}return true};
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder())e.preventDefault()});
-$$(".feat-img img").forEach(i=>i.addEventListener("click",goOrder));
+/* « اطلب الآن » : on descend au formulaire, le champ « nom » monte en haut de l'écran (téléphone) et reçoit le curseur.
+   Un clic sur une photo (hors galerie) : on descend simplement au formulaire, sans clavier. */
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const goOrder=(typing)=>{const o=$("#order"),n=$("#of [name=nom]");if(!o||!n)return false;
+ const phone=matchMedia("(max-width:1023px)").matches;
+ const tgt=()=>Math.max(0,Math.round(((typing&&phone)?n:o).getBoundingClientRect().top+scrollY-(typing&&phone?14:12)));
+ if(!typing){scrollTo({top:tgt(),behavior:reduce?"auto":"smooth"});return true}
+ if(phone){scrollTo({top:tgt(),behavior:"auto"})}else o.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+ try{n.focus({preventScroll:true})}catch(x){n.focus()}
+ if(phone){const vv=window.visualViewport,fix=()=>scrollTo({top:tgt(),behavior:"auto"});
+  if(vv){const h=()=>{fix();clearTimeout(w)},w=setTimeout(()=>vv.removeEventListener("resize",h),900);vv.addEventListener("resize",h,{once:true})}
+  setTimeout(fix,350)}
+ return true};
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder(true))e.preventDefault()});
+$$(".feat-img img").forEach(i=>i.addEventListener("click",()=>goOrder(false)));
 
 /* ───────── Apparition douce au défilement ───────── */
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
@@ -151,9 +160,9 @@ if(av){
   const d=new FormData(a),b=a.querySelector("button"),nom=d.get("nom").trim(),txt=d.get("avis").trim();
   if(!nom||!txt||d.get("site_web"))return;
   if(!o.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : rien n'est envoyé
-  b.disabled=true;d.append("type","avis");d.append("slug",a.dataset.slug);
+  b.disabled=true;b.classList.add("ld");d.append("type","avis");d.append("slug",a.dataset.slug);
   try{await fetch(o.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)})}
-  catch(x){b.disabled=false;alert("Erreur, réessayez / حاول مرة أخرى");return}
+  catch(x){b.disabled=false;b.classList.remove("ld");alert("Erreur, réessayez / حاول مرة أخرى");return}
   a.innerHTML='<p class="av-ok" role="status"><span dir="rtl">شكراً لك! سيتم معالجة تعليقك، وبعد 24 ساعة سيظهر.</span><br>Merci ! Votre avis sera traité puis affiché sous 24 h.</p>'};
 }
 
@@ -163,12 +172,12 @@ if(f)f.onsubmit=async e=>{e.preventDefault();
  const d=new FormData(f),b=f.querySelector("button");
  if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
  d.append("produit",f.dataset.p);d.append("prix",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
- b.disabled=true;
+ b.disabled=true;b.classList.add("ld");
  try{await fetch(f.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)});
   try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:f.dataset.p,prix:f.dataset.price}))}catch(x){}
   location.href="../../merci/"}
- catch(x){b.disabled=false;alert("Erreur, réessayez / حاول مرة أخرى")}};
-if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();f.querySelector("button").disabled=false}});
+ catch(x){b.disabled=false;b.classList.remove("ld");alert("Erreur, réessayez / حاول مرة أخرى")}};
+if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();const b=f.querySelector("button");b.disabled=false;b.classList.remove("ld")}});
 
 /* ───────── Page « merci » ───────── */
 if($(".mx")){

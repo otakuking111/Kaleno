@@ -503,3 +503,9 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 .avis .w{padding-block:12px 8px}
 .ft-s{padding-block:36px}
 }
+
+/* ---------- Bouton « en cours d'envoi » : le texte disparaît, un cercle tourne ---------- */
+.btn.ld{position:relative;color:transparent!important;pointer-events:none}
+.btn.ld:disabled{opacity:1}
+.btn.ld::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border:3px solid rgba(15,30,46,.25);border-top-color:var(--ink);border-radius:50%;animation:ldspin .7s linear infinite}
+@keyframes ldspin{to{transform:rotate(360deg)}}
