@@ -135,7 +135,12 @@ if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce
 /* ───────── Avis clients ───────── */
 const av=$("#avis");
 if(av){
- const tout=$(".av-all",av);if(tout)tout.onclick=()=>{av.classList.add("all");tout.remove()};
+ const tout=$(".av-all",av),x=$(".av-x",av),liste=$(".av-list",av),fx=$(".av-fx",av);
+ if(x){   // ✕ masque la liste, le bouton la réaffiche en entier
+  x.onclick=()=>{liste.hidden=x.hidden=true;tout.hidden=false;tout.focus()};
+  tout.onclick=()=>{av.classList.add("all");liste.hidden=x.hidden=false;tout.hidden=true};
+ }
+ fx.onclick=()=>{const w=fx.closest("details");w.open=false;$("summary",w).focus()};
  const a=$("#avf"),o=$("#of");
  a.onsubmit=async e=>{e.preventDefault();
   const d=new FormData(a),b=a.querySelector("button"),nom=d.get("nom").trim(),txt=d.get("avis").trim();

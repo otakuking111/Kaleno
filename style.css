@@ -339,7 +339,10 @@ html{scroll-padding-top:8px}
 }
 
 /* ---------- Avis clients ---------- */
-.avis{padding:0 0 clamp(24px,5vw,48px)}
+.av-top{display:block;width:100%;height:30px;background:var(--deep)}
+.avis .wave{margin-top:clamp(14px,3vw,32px)}
+main:has(.avis)~.ft-s{box-shadow:none}
+.av-cta{width:100%;max-width:520px;justify-self:center}
 .avis .w{max-width:960px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .avis h2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font:800 clamp(19px,5.4vw,26px)/1.35 var(--f);color:var(--deep)}
 .av-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(80%,1fr);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -360,3 +363,8 @@ html{scroll-padding-top:8px}
 .av-w .av-hp{position:absolute;left:-9999px}
 .av-ok{padding:16px;border-radius:16px;background:rgba(255,138,92,.18);text-align:center;font:700 15px/1.8 var(--f)}
 body:has(.av-w :focus:not(summary)) .stk{display:none}
+.av-head{display:flex;align-items:center;gap:10px}.av-head h2{flex:1}
+.av-x,.av-fx{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(15,30,46,.09);color:var(--ink);cursor:pointer}
+.av-x svg,.av-fx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.av-fx{margin:8px 0 0 auto}
+.av-x[hidden],.av-list[hidden]{display:none}

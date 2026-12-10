@@ -28,13 +28,14 @@ def avis_html(s):
     e=html.escape;L=[r for r in rj(RV,[]) if r.get("slug")==s][::-1]
     items="".join(f'<li><p dir="auto">{e(r["text"])}</p><b dir="auto">{e(r["nom"])}</b></li>' for r in L)
     body=f'<ul class="av-list">{items}</ul>' if L else '<p class="av-none">Soyez le premier à donner votre avis · <span dir="rtl">كن أول من يكتب رأيه</span></p>'
-    more=f'<button type="button" class="av-all">Voir tous les avis ({len(L)}) · <span dir="rtl">عرض كل الآراء</span></button>' if len(L)>3 else ""
-    return f'''<section class="avis" id="avis"><div class="w"><h2>Avis des clients <span class="ar" dir="rtl">آراء الزبائن</span></h2>{body}{more}
-<details class="av-w"><summary><span dir="rtl">اكتب رأيك</span> · Donnez votre avis</summary><form id="avf" data-slug="{e(s)}">
+    more=f'<button type="button" class="av-all"{"" if len(L)>3 else " hidden"}>Voir tous les avis ({len(L)}) · <span dir="rtl">عرض كل الآراء</span></button>' if L else ""
+    x='<button type="button" class="av-x" aria-label="Masquer les avis / إخفاء الآراء"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' if L else ""
+    return f'''<section class="avis" id="avis"><svg class="av-top" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg><div class="w"><div class="av-head"><h2>Avis des clients <span class="ar" dir="rtl">آراء الزبائن</span></h2>{x}</div>{body}{more}
+<details class="av-w"><summary><span dir="rtl">اكتب رأيك</span> · Donnez votre avis</summary><button type="button" class="av-fx" aria-label="Fermer le formulaire / إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><form id="avf" data-slug="{e(s)}">
 <input name="nom" maxlength="40" placeholder="اسمك / Votre prénom" aria-label="الاسم / Prénom" required>
 <textarea name="avis" rows="3" maxlength="400" placeholder="اكتب رأيك / Votre avis" aria-label="رأيك / Votre avis" required></textarea>
 <input class="av-hp" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn">إرسال / Envoyer</button></form></details></div></section>'''
+<button class="btn">إرسال / Envoyer</button></form></details><a class="btn av-cta" href="#order">Commander / اطلب الآن</a></div><svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></section>'''
 def avis_add(slug,nom,text,rid=None):
     nom,text=str(nom).strip()[:40],str(text).strip()[:400]
     if not nom or not text or not any(p["slug"]==slug for p in rj(PJ,[])):return {"ok":False,"err":"Produit, nom et avis obligatoires."}
@@ -99,7 +100,6 @@ def page(p,c):
 {trust}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
-{avis_html(p["slug"])}
 <section class="order">{wave_top.replace("f-deep","f-deep")}
 <form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-wa="{wa}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
 <div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b>{price} DH</b></span></div>
@@ -109,6 +109,7 @@ def page(p,c):
 <textarea name="adr" rows="2" autocomplete="street-address" placeholder="اكتب العنوان والمدينة / Votre adresse et votre ville" aria-label="العنوان والمدينة / Adresse et ville" required></textarea>
 <button class="btn">Commander / اطلب الآن</button>
 <p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
+{avis_html(p["slug"])}
 </main>
 <footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
