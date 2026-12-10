@@ -12,9 +12,9 @@ if(grid)(async()=>{
  const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g,"").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim();
  const opts=$$("#catlist .cat-opt"),cat=$("#cat"),cbtn=$("#catbtn"),clist=$("#catlist"),clb=$("#catlb"),cn=$("#catn"),q=$("#q"),panel=$("#srch"),sbtn=$("#sbtn"),S={cat:"all",q:""};
  let P=[];
- const card=p=>{
+ const card=(p,i)=>{
   const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
-  return `<a class="card" href="p/${esc(p.slug)}/"><div class="card-img"><img src="${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${off?`<span class="badge">-${off}%</span>`:""}</div>`+
+  return `<a class="card" style="--i:${Math.min(i,9)}" href="p/${esc(p.slug)}/"><div class="card-img"><img src="${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${off?`<span class="badge">PROMO</span>`:""}</div>`+
    `<div class="card-b"><h3>${esc(p.name_fr)}</h3><p class="ar" dir="rtl">${esc(p.name_ar)}</p>`+
    `<div class="price"><b>${esc(p.price)} DH</b>${off?`<s>${esc(p.old_price)} DH</s>`:""}</div></div></a>`};
  const render=()=>{
@@ -123,6 +123,12 @@ if(stk&&"IntersectionObserver" in window){
 
 /* ───────── Un clic sur une photo mène au formulaire ───────── */
 $$(".feat-img img").forEach(i=>i.addEventListener("click",()=>{const o=$("#order");if(o)o.scrollIntoView({behavior:"smooth",block:"start"})}));
+
+/* ───────── Apparition douce au défilement ───────── */
+if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -8% 0px",threshold:.06});
+ $$(".pdesc,.feat,.fm").forEach(el=>{if(el.getBoundingClientRect().top>innerHeight*.95){el.classList.add("rv");io.observe(el)}});
+}
 
 /* ───────── Commande ───────── */
 const f=$("#of");

@@ -29,7 +29,7 @@ def page(p,c):
     off=round((1-price/old)*100) if old and old>price else 0
     cv=cover(im);desc=p.get("desc","");tel="+"+re.sub(r"\D","",wa);show=fmt_phone(wa)
     V=hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
-    badge=f'<span class="badge">-{off}%</span>' if off else ""
+    badge='<span class="badge">PROMO</span>' if off else ""
     slides="".join(
         '<figure class="gal-slide">'+(badge if i==0 else "")+
         f'<img src="{u}{x}" alt="{n} — photo {i+1}" decoding="async"'+(' fetchpriority="high"' if i==0 else "" if i==1 else ' loading="lazy"')+'></figure>'
@@ -40,7 +40,7 @@ def page(p,c):
     nav=('<button type="button" class="gal-nav prev" aria-label="Photo précédente">'+ARROW%"M15 5l-7 7 7 7"+'</button>'
          '<button type="button" class="gal-nav next" aria-label="Photo suivante">'+ARROW%"M9 5l7 7-7 7"+'</button>') if many else ""
     gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{dots}{thumbs}</div>'
-    trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li><li><a href="#order"><strong>Livraison gratuite</strong> partout au Maroc · <span class="ar" dir="rtl">التوصيل مجاني لجميع مدن المغرب</span></a></li></ul>'
+    trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li></ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
     feats="".join(
         f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{im[(i+1)%len(im)]}" alt="{n}"></div>'
