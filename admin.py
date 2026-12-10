@@ -61,8 +61,7 @@ def page(p,c):
 <header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></header>
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
-<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><b>{price}<small>DH</small></b>{oldp}</div>
-<div class="free"><span class="free-ic">{TRUCK}</span><span class="free-t"><b dir="rtl">التوصيل مجاني</b><small>Livraison gratuite</small></span></div>
+<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><b>{price}<small>DH</small></b>{oldp}<div class="free"><span class="free-ic">{TRUCK}</span><span class="free-t"><b dir="rtl">التوصيل مجاني</b><small>Livraison gratuite</small></span></div></div>
 <a class="btn" id="cta" href="#order">Commander / اطلب الآن</a>{trust}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
@@ -70,10 +69,9 @@ def page(p,c):
 <form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-wa="{wa}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
 <div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b>{price} DH</b></span></div>
 <p class="fm-free">{TRUCK}<span>Livraison gratuite</span><b dir="rtl">التوصيل مجاني</b></p>
-<label class="fl"><span class="lb"><i>Nom complet</i><b dir="rtl">الاسم الكامل</b></span><input name="nom" autocomplete="name" required></label>
-<label class="fl"><span class="lb"><i>Téléphone</i><b dir="rtl">رقم الهاتف</b></span><input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="0612345678" title="Ex : 0612345678 · مثال: 0612345678" required></label>
-<label class="fl"><span class="lb"><i>Adresse</i><b dir="rtl">العنوان</b></span><textarea name="adr" rows="2" autocomplete="address-line1" required></textarea></label>
-<label class="fl"><span class="lb"><i>Ville</i><b dir="rtl">المدينة</b></span><input name="ville" autocomplete="address-level2" required></label>
+<input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
+<input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
+<textarea name="adr" rows="2" autocomplete="street-address" placeholder="اكتب العنوان والمدينة / Votre adresse et votre ville" aria-label="العنوان والمدينة / Adresse et ville" required></textarea>
 <button class="btn">Commander / اطلب الآن</button>
 <p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
 </main>

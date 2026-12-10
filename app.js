@@ -80,8 +80,7 @@ if(f)f.onsubmit=async e=>{e.preventDefault();
  const d=new FormData(f),b=f.querySelector("button");
  d.append("produit",f.dataset.p);d.append("prix",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
  if(!f.dataset.sheet){
-  location.href=`https://wa.me/${f.dataset.wa}?text=`+encodeURIComponent(`Commande Kaleno\nProduit : ${f.dataset.p} (${f.dataset.price} DH)\nNom : ${d.get("nom")}\nTél : ${d.get("tel")}\nAdresse : ${d.get("adr")}\nVille : ${d.get("ville")}`);return}
- d.set("adr",`${d.get("adr")}, ${d.get("ville")}`);   // le Google Sheet garde sa colonne « Adresse » (adresse + ville)
+  location.href=`https://wa.me/${f.dataset.wa}?text=`+encodeURIComponent(`Commande Kaleno\nProduit : ${f.dataset.p} (${f.dataset.price} DH)\nNom : ${d.get("nom")}\nTél : ${d.get("tel")}\nAdresse : ${d.get("adr")}`);return}
  b.disabled=true;
  try{await fetch(f.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)});
   f.innerHTML='<p class="ok">✅ Merci ! Nous vous appelons très bientôt.<br><span dir="rtl">شكراً! سنتصل بك قريباً</span></p>'}
