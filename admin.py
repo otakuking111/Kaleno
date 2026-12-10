@@ -23,6 +23,39 @@ def fmt_phone(wa):
     d=re.sub(r"\D","",wa)
     d="0"+d[3:] if d.startswith("212") else d
     return " ".join(d[i:i+2] for i in range(0,len(d),2))
+RV=R/"reviews.json";KF=Path.home()/".kaleno-avis-key"   # clé hors du dépôt : jamais publiée
+def avis_html(s):
+    e=html.escape;L=[r for r in rj(RV,[]) if r.get("slug")==s][::-1]
+    items="".join(f'<li><p dir="auto">{e(r["text"])}</p><b dir="auto">{e(r["nom"])}</b></li>' for r in L)
+    body=f'<ul class="av-list">{items}</ul>' if L else '<p class="av-none">Soyez le premier à donner votre avis · <span dir="rtl">كن أول من يكتب رأيه</span></p>'
+    more=f'<button type="button" class="av-all">Voir tous les avis ({len(L)}) · <span dir="rtl">عرض كل الآراء</span></button>' if len(L)>3 else ""
+    return f'''<section class="avis" id="avis"><div class="w"><h2>Avis des clients <span class="ar" dir="rtl">آراء الزبائن</span></h2>{body}{more}
+<details class="av-w"><summary><span dir="rtl">اكتب رأيك</span> · Donnez votre avis</summary><form id="avf" data-slug="{e(s)}">
+<input name="nom" maxlength="40" placeholder="اسمك / Votre prénom" aria-label="الاسم / Prénom" required>
+<textarea name="avis" rows="3" maxlength="400" placeholder="اكتب رأيك / Votre avis" aria-label="رأيك / Votre avis" required></textarea>
+<input class="av-hp" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn">إرسال / Envoyer</button></form></details></div></section>'''
+def avis_add(slug,nom,text,rid=None):
+    nom,text=str(nom).strip()[:40],str(text).strip()[:400]
+    if not nom or not text or not any(p["slug"]==slug for p in rj(PJ,[])):return {"ok":False,"err":"Produit, nom et avis obligatoires."}
+    L=rj(RV,[]);rid=rid or secrets.token_hex(8)
+    if not any(r["id"]==rid for r in L):wj(RV,L+[{"id":rid,"slug":slug,"nom":nom,"text":text,"date":dt.date.today().isoformat()}])
+    rebuild();return {"ok":True}
+def sheet(d):
+    u=rj(CF,{}).get("sheet","");k=KF.read_text("utf8").strip() if KF.exists() else ""
+    if not u or not k:return {"ok":False,"err":"Remplis « Google Sheet » et « Clé des avis » dans Réglages."}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u,data=urllib.parse.urlencode(dict(d,key=k)).encode()),timeout=25) as r:return json.loads(r.read())
+    except Exception as e:return {"ok":False,"err":"Google Sheet (script à jour ?) : "+str(e)[:120]}
+def avis_api(path,b):
+    if path=="avis_list":return sheet({"action":"list"})
+    if path=="avis_key":KF.write_text(b["key"].strip(),"utf8");return {"ok":True}
+    if path=="avis_add":return avis_add(b["slug"],b["nom"],b["text"])
+    if path=="avis_del":wj(RV,[r for r in rj(RV,[]) if r["id"]!=b["id"]]);rebuild();return {"ok":True}
+    if b["ok"]:
+        r=avis_add(b["slug"],b["nom"],b["avis"],b["id"])
+        if not r["ok"]:return r
+    return sheet({"action":"mod","id":b["id"],"st":"ok" if b["ok"] else "no"})
 def page(p,c):
     e=html.escape;S=c["site"].rstrip("/");u="../../";im=p["images"];n=e(p["name_fr"]);a=e(p["name_ar"])
     wa=c["whatsapp"];price=p["price"];old=p.get("old_price") or 0
@@ -66,6 +99,7 @@ def page(p,c):
 {trust}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
+{avis_html(p["slug"])}
 <section class="order">{wave_top.replace("f-deep","f-deep")}
 <form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-wa="{wa}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
 <div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b>{price} DH</b></span></div>
@@ -220,7 +254,8 @@ def web(path,b):
         return grab(b["url"],gif)
     except Exception as e:return {"ok":False,"err":"Erreur : "+str(e)[:160]}
 def api(path,b):
-    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{})}
+    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[])}
+    if path.startswith("avis_"):return avis_api(path,b)
     if path=="save":return save(b)
     if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);rebuild();return {"ok":True}
     if path=="config":c=rj(CF,{});c.update({k:str(b[k]).strip() for k in("site","whatsapp","sheet")});wj(CF,c);rebuild();return {"ok":True}
@@ -264,11 +299,23 @@ Photos et GIF (la 1ère = principale · clic sur une image = supprimer)<input id
 Recherche automatique<br><span class=seg><button id=m_p class=on onclick="sm('photo')">📷 Photos</button><button id=m_g onclick="sm('gif')">🎞️ GIF</button></span>
 <input id=q placeholder="ex: foldable portable washing machine 12L"><input id=pg placeholder="ou colle le lien d'une page produit (optionnel)"><button class=g id=sb onclick=au()>🔎 Trouver les photos automatiquement</button> <small id=st></small><div id=CD></div>
 Avantages — une ligne chacun : titre | texte<textarea id=ft rows=5></textarea>Description<textarea id=ds rows=3></textarea><button onclick=sv()>Enregistrer</button> <button class=g onclick=rs()>Nouveau</button></div>
-<div class=c><b>Réglages</b><br><br>Site (URL)<input id=c_site>WhatsApp (212...)<input id=c_whatsapp>Google Sheet (URL Apps Script)<input id=c_sheet><button onclick=cf()>Enregistrer</button></div>
+<div class=c><b>Avis clients / آراء الزبائن</b><p><button class=g onclick=al()>↻ Voir les avis en attente</button> <small id=as></small></p><div id=AP></div>
+<hr><small>Avis publiés</small><div id=AV></div><hr><small>Ajouter un avis reçu d'un vrai client (WhatsApp…), avec son accord</small><select id=a_s></select><input id=a_n placeholder="Prénom" dir=auto><textarea id=a_t rows=2 maxlength=400 dir=auto placeholder="Son avis"></textarea><button onclick=aa()>Ajouter</button></div>
+<div class=c><b>Réglages</b><br><br>Site (URL)<input id=c_site>WhatsApp (212...)<input id=c_whatsapp>Google Sheet (URL Apps Script)<input id=c_sheet><button onclick=cf()>Enregistrer</button><hr>Clé des avis (la même que KEY dans Apps Script)<input id=ak type=password><button class=g onclick=sk()>Enregistrer la clé</button></div>
 <div class=c><button class=g onclick=pb()>🚀 Publier le site</button><pre id=lg></pre></div></main>
 <script>const T="@@T@@",$=i=>document.getElementById(i);let E=null,M=[],S;
 const api=async(p,b)=>(await fetch("/api/"+p,{method:b?"POST":"GET",headers:{"X-Token":T},body:b?JSON.stringify(b):undefined})).json();
-async function ld(){S=await api("state");$("L").innerHTML=S.products.map(p=>`<div class=r><span>${p.name_fr} — ${p.price} DH</span><span><a href="/p/${p.slug}/" target=_blank>↗</a> <button class=g onclick="ed('${p.slug}')">Modifier</button> <button onclick="dl('${p.slug}')">×</button></span></div>`).join("")||"Aucun produit.";["site","whatsapp","sheet"].forEach(k=>$("c_"+k).value=S.config[k]||"")}
+async function ld(){S=await api("state");$("L").innerHTML=S.products.map(p=>`<div class=r><span>${p.name_fr} — ${p.price} DH</span><span><a href="/p/${p.slug}/" target=_blank>↗</a> <button class=g onclick="ed('${p.slug}')">Modifier</button> <button onclick="dl('${p.slug}')">×</button></span></div>`).join("")||"Aucun produit.";["site","whatsapp","sheet"].forEach(k=>$("c_"+k).value=S.config[k]||"");
+$("a_s").innerHTML=S.products.map(p=>`<option value="${p.slug}">${p.name_fr}</option>`).join("");
+$("AV").innerHTML=S.avis.map((r,i)=>`<div class=r><span dir=auto><b>${h(r.nom)}</b> : ${h(r.text)}</span><button onclick=ad(${i})>×</button></div>`).join("")||"<p>Aucun.</p>"}
+const h=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+let PA=[];
+const ap=()=>$("AP").innerHTML=PA.map((r,i)=>`<div class=gl><b>${h(r.nom)}</b> <small>${h(r.slug)} · ${h(r.date)}</small><p dir=auto>${h(r.avis)}</p><button onclick=am(${i},true)>✅ Autoriser / سماح</button> <button class=g onclick=am(${i},false)>✖ Refuser / رفض</button></div>`).join("");
+async function al(){$("as").textContent="...";const r=await api("avis_list",{});PA=r.items||[];ap();$("as").textContent=r.ok?PA.length+" en attente":r.err}
+async function am(i,ok){const r=await api("avis_mod",{...PA[i],ok});if(!r.ok){alert(r.err);return ld()}PA.splice(i,1);ap();ld();$("as").textContent=ok?"✅ Ajouté. Clique « Publier le site ».":"Refusé."}
+async function ad(i){if(confirm("Retirer cet avis ?")){await api("avis_del",{id:S.avis[i].id});ld()}}
+async function aa(){const r=await api("avis_add",{slug:$("a_s").value,nom:$("a_n").value,text:$("a_t").value});if(!r.ok)return alert(r.err);$("a_n").value=$("a_t").value="";ld()}
+async function sk(){await api("avis_key",{key:$("ak").value});$("ak").value="";alert("✅ Clé enregistrée sur cet ordinateur.")}
 const isg=s=>s.startsWith("data:image/gif")||/[.]gif([?]|$)/i.test(s);
 const pt=()=>$("IM").innerHTML=M.map((s,i)=>`<span class=t onclick="M.splice(${i},1);pt()"><img src="${s}">${isg(s)?"<em>GIF</em>":""}</span>`).join("");
 const rd=f=>new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(f)});

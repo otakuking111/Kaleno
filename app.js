@@ -10,7 +10,7 @@ if(grid)(async()=>{
  const CATS={gadgets:"Gadgets",cosmetique:"Cosmétique",complements:"Compléments alimentaires","bien-etre":"Bien-être"};
  // normalise : minuscules, sans accents français, sans tashkeel arabe, أ/إ/آ→ا، ى→ي، ة→ه
  const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g,"").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim();
- const opts=$$("#catlist .cat-opt"),cat=$("#cat"),cbtn=$("#catbtn"),clist=$("#catlist"),clb=$("#catlb"),cn=$("#catn"),q=$("#q"),panel=$("#srch"),sbtn=$("#sbtn"),S={cat:"all",q:""};
+ const opts=$$("#catlist .cat-opt"),cat=$("#cat"),cbtn=$("#catbtn"),clist=$("#catlist"),clb=$("#catlb"),cn=$("#catn"),ca=$("#catar"),q=$("#q"),panel=$("#srch"),sbtn=$("#sbtn"),S={cat:"all",q:""};
  let P=[];
  const card=(p,i)=>{
   const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
@@ -23,7 +23,7 @@ if(grid)(async()=>{
   const hit=(p,k)=>t.every(w=>p[k].includes(w));
   const L=t.length?P.filter(p=>hit(p,"_h")).sort((a,b)=>hit(b,"_n")-hit(a,"_n")):S.cat==="all"?P:P.filter(p=>p.category===S.cat);
   opts.forEach(o=>o.setAttribute("aria-selected",String(!t.length&&o.dataset.c===S.cat)));
-  const cur=opts.find(o=>o.dataset.c===S.cat);clb.textContent=t.length?"Résultats · نتائج":cur.querySelector(".lb").textContent;cn.textContent=t.length?L.length:cur.querySelector(".n").textContent;
+  const cur=opts.find(o=>o.dataset.c===S.cat);clb.textContent=t.length?"Résultats":cur.querySelector(".nm").firstChild.textContent;ca.textContent=t.length?"نتائج":cur.querySelector("small").textContent;cn.textContent=t.length?L.length:cur.querySelector(".n").textContent;
   grid.innerHTML=L.length?L.map(card).join(""):`<p class="empty">${t.length?"Aucun résultat · لا توجد نتائج":"Bientôt · قريباً"}</p>`};
  const closeSearch=()=>{panel.hidden=true;sbtn.setAttribute("aria-expanded","false");q.value="";S.q="";render()};
  try{
@@ -115,10 +115,12 @@ if(gal){
 /* ───────── Barre de commande fixe ───────── */
 const stk=$(".stk"),cta=$("#cta"),ord=$("#order");
 if(stk&&"IntersectionObserver" in window){
- const io=new IntersectionObserver(es=>es.forEach(e=>{
+ const vus=new Set();   // la barre se cache sur le formulaire et le pied de page
+ const io=new IntersectionObserver(es=>{es.forEach(e=>{
   if(e.target===cta)stk.classList.toggle("show",!e.isIntersecting);
-  if(e.target===ord)stk.classList.toggle("away",e.isIntersecting)}),{rootMargin:"0px 0px -12% 0px"});
- if(cta)io.observe(cta); if(ord)io.observe(ord);
+  else vus[e.isIntersecting?"add":"delete"](e.target)});
+  stk.classList.toggle("away",vus.size>0)},{rootMargin:"0px 0px -12% 0px"});
+ [cta,$(".order"),$(".ft")].forEach(x=>x&&io.observe(x));
 }else if(stk)stk.classList.add("show");
 
 /* ───────── Un clic sur une photo mène au formulaire ───────── */
@@ -128,6 +130,21 @@ $$(".feat-img img").forEach(i=>i.addEventListener("click",()=>{const o=$("#order
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -8% 0px",threshold:.06});
  $$(".pdesc,.feat,.fm").forEach(el=>{if(el.getBoundingClientRect().top>innerHeight*.95){el.classList.add("rv");io.observe(el)}});
+}
+
+/* ───────── Avis clients ───────── */
+const av=$("#avis");
+if(av){
+ const tout=$(".av-all",av);if(tout)tout.onclick=()=>{av.classList.add("all");tout.remove()};
+ const a=$("#avf"),o=$("#of");
+ a.onsubmit=async e=>{e.preventDefault();
+  const d=new FormData(a),b=a.querySelector("button"),nom=d.get("nom").trim(),txt=d.get("avis").trim();
+  if(!nom||!txt||d.get("site_web"))return;
+  if(!o.dataset.sheet)location.href=`https://wa.me/${o.dataset.wa}?text=`+encodeURIComponent(`Avis Kaleno\nProduit : ${o.dataset.p}\nNom : ${nom}\nAvis : ${txt}`);
+  else{b.disabled=true;d.append("type","avis");d.append("slug",a.dataset.slug);
+   try{await fetch(o.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)})}
+   catch(x){b.disabled=false;alert("Erreur, réessayez / حاول مرة أخرى");return}}
+  a.innerHTML='<p class="av-ok" role="status"><span dir="rtl">شكراً لك! سيتم معالجة تعليقك، وبعد 24 ساعة سيظهر.</span><br>Merci ! Votre avis sera traité puis affiché sous 24 h.</p>'};
 }
 
 /* ───────── Commande ───────── */
