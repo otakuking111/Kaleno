@@ -139,22 +139,13 @@ if(stk&&"IntersectionObserver" in window){
 /* « اطلب الآن » : on descend au formulaire, le champ « nom » monte en haut de l'écran (téléphone) et reçoit le curseur.
    Un clic sur une photo (hors galerie) : on descend simplement au formulaire, sans clavier. */
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const goOrder=(typing)=>{const o=$("#order"),n=$("#of [name=nom]"),h=$("#of .fm-help")||$("#of .btn");if(!o||!n)return false;
- const phone=matchMedia("(max-width:1023px)").matches,vv=window.visualViewport,H0=vv?vv.height:innerHeight;let kb=false;
- /* téléphone : la dernière ligne du formulaire (« Une question ? WhatsApp ») se pose juste au-dessus du clavier, quelle que soit la taille de l'écran */
- const tgt=()=>{const vis=kb?(vv?vv.height:innerHeight):H0*.58;
-  const bas=scrollY+h.getBoundingClientRect().bottom-(vis-4),nom=scrollY+n.getBoundingClientRect().top-8;
-  return Math.max(0,Math.round(Math.min(bas,nom)))};
- const top=()=>Math.max(0,Math.round(o.getBoundingClientRect().top+scrollY-12));
- if(!typing){scrollTo({top:top(),behavior:reduce?"auto":"smooth"});return true}
- if(phone){scrollTo({top:tgt(),behavior:"instant"})}else o.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
- try{n.focus({preventScroll:true})}catch(x){n.focus()}
- if(phone){const fix=()=>{kb=true;scrollTo({top:tgt(),behavior:"instant"})};
-  const ev=vv||window;let k=0;const h2=()=>{if(++k>3)ev.removeEventListener("resize",h2);fix()};ev.addEventListener("resize",h2);
-  setTimeout(()=>ev.removeEventListener("resize",h2),1500);setTimeout(()=>{if(vv&&vv.height<H0-80)fix()},400);setTimeout(()=>{if(vv&&vv.height<H0-80)fix()},900)}
- return true};
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder(true))e.preventDefault()});
-$$(".feat-img img").forEach(i=>i.addEventListener("click",()=>goOrder(false)));
+const goOrder=()=>{const fm=$("#of");if(!fm)return false;
+ /* on descend au formulaire SANS clavier, et on le cadre pour qu'on le voie en entier (centré ; s'il est plus haut que l'écran, on part de son titre) */
+ const r=fm.getBoundingClientRect(),H=window.visualViewport?visualViewport.height:innerHeight,top=scrollY+r.top;
+ const y=r.height+24<=H?top-(H-r.height)/2:top-12;
+ scrollTo({top:Math.max(0,Math.round(y)),behavior:reduce?"auto":"smooth"});return true};
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder())e.preventDefault()});
+$$(".feat-img img").forEach(i=>i.addEventListener("click",()=>goOrder()));
 
 /* ───────── Apparition douce au défilement ───────── */
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
@@ -190,9 +181,8 @@ if(f){const unit=+f.dataset.price,qm=$("#qm"),qp=$("#qp"),qv=$("#qv"),qt=$("#qt"
  const upd=()=>{qv.textContent=qte;qt.textContent=unit*qte+" DH";qs.hidden=qte<2;qs.textContent=qte+" × "+unit+" DH";qm.disabled=qte<=1;qp.disabled=qte>=MAX};
  qm.onclick=()=>{if(qte>1){qte--;upd()}};qp.onclick=()=>{if(qte<MAX){qte++;upd()}};
  addEventListener("pageshow",()=>{qte=1;upd()})}
-if(f)f.onsubmit=async e=>{e.preventDefault();
+const send=async()=>{
  const d=new FormData(f),b=f.querySelector("button.btn");
- if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
  const tot=f.dataset.price*qte;   // compatible avec l'ancien script Google : « Produit » = nom ×N, « Prix » = total
  d.append("produit",qte>1?f.dataset.p+" ×"+qte:f.dataset.p);d.append("prix",tot);d.append("qte",qte);d.append("prix_unitaire",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
  b.disabled=true;b.classList.add("ld");
@@ -200,6 +190,19 @@ if(f)f.onsubmit=async e=>{e.preventDefault();
   try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:qte>1?f.dataset.p+" ×"+qte:f.dataset.p,prix:tot}))}catch(x){}
   location.href="../../merci/"}
  catch(x){b.disabled=false;b.classList.remove("ld");alert("Erreur, réessayez / حاول مرة أخرى")}};
+/* « نحن نتعامل مع الزبائن الجادين فقط » : message affiché APRÈS remplissage du formulaire, avant l'envoi */
+const cf=$("#cf");
+if(f)f.onsubmit=e=>{e.preventDefault();
+ if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
+ if(!cf){send();return}
+ let opener=document.activeElement;
+ const yes=$("#cf-yes"),no=$("#cf-no"),sum=$("#cf-sum");
+ const close=(back=true)=>{cf.hidden=true;document.documentElement.style.overflow="";document.removeEventListener("keydown",key);if(back&&opener&&opener.focus)opener.focus()};
+ const key=ev=>{if(ev.key==="Escape")close();
+  else if(ev.key==="Tab"){const a=document.activeElement;if(ev.shiftKey&&a===yes){ev.preventDefault();no.focus()}else if(!ev.shiftKey&&a===no){ev.preventDefault();yes.focus()}}};
+ sum.textContent=(qte>1?f.dataset.p+" ×"+qte:f.dataset.p)+" · "+f.dataset.price*qte+" DH";
+ yes.onclick=()=>{close(false);send()};no.onclick=()=>close();cf.onclick=ev=>{if(ev.target===cf)close()};
+ cf.hidden=false;document.documentElement.style.overflow="hidden";document.addEventListener("keydown",key);yes.focus()};
 if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
 
 /* ───────── Page « merci » ───────── */

@@ -225,7 +225,6 @@ def page(p,c):
 <div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
 <div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
 <p class="fm-free">{TRUCK}<span>Livraison gratuite</span><b dir="rtl">التوصيل مجاني</b></p>
-<div class="fm-warn" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM12 8v5M12 16.500v.01"/></svg><div><p dir="rtl" lang="ar"><b>تنويه:</b> نحن نتعامل مع الزبائن الجادين فقط. إذا لم تكن متأكداً من أنك ستستلم الطلبية، فلا تقم بملء الاستمارة.</p></div></div>
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
 <input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
 <textarea name="adr" rows="2" autocomplete="street-address" placeholder="اكتب العنوان والمدينة / Votre adresse et votre ville" aria-label="العنوان والمدينة / Adresse et ville" required></textarea>
@@ -235,6 +234,13 @@ def page(p,c):
 </main>
 <footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
+<div class="cf" id="cf" hidden role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="cf-card">{SHIELD}<h2 id="cf-t" dir="rtl">تأكيد الطلب</h2>
+<p class="cf-ar" dir="rtl">نحن نتعامل مع الزبائن الجادين فقط. إذا لم تكن متأكداً من أنك ستستلم الطلبية، فنرجو منك التراجع الآن.</p>
+<p class="cf-ar cf-ok" dir="rtl">الدفع عند الاستلام، ويمكنك فحص المنتج قبل أن تدفع.</p>
+<p class="cf-fr">Nous travaillons uniquement avec des clients sérieux. Si vous n’êtes pas sûr de récupérer la commande, merci de revenir en arrière.</p>
+<p class="cf-sum" id="cf-sum"></p>
+<button type="button" class="btn" id="cf-yes"><span dir="rtl">نعم، سأستلم طلبيتي</span> / Oui, je confirme</button>
+<button type="button" class="cf-no" id="cf-no"><span dir="rtl">تراجع</span> · Annuler</button></div></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
 def merci(c):
     e=html.escape;V=ver()
