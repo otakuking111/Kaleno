@@ -181,7 +181,7 @@ def page(p,c):
     V=ver()
     badge='<span class="badge">PROMO</span>' if off else ""
     slides="".join(
-        '<figure class="gal-slide">'+(badge if i==0 else "")+
+        f'<figure class="gal-slide" style="--bg:url({u}{x})">'+(badge if i==0 else "")+
         f'<img src="{u}{x}" alt="{n} — photo {i+1}" decoding="async"'+(' fetchpriority="high"' if i==0 else "" if i==1 else ' loading="lazy"')+'></figure>'
         for i,x in enumerate(im))
     many=len(im)>1
