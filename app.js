@@ -124,7 +124,12 @@ if(stk&&"IntersectionObserver" in window){
 }else if(stk)stk.classList.add("show");
 
 /* ───────── Un clic sur une photo mène au formulaire ───────── */
-$$(".feat-img img").forEach(i=>i.addEventListener("click",()=>{const o=$("#order");if(o)o.scrollIntoView({behavior:"smooth",block:"start"})}));
+/* « اطلب الآن » (tous les boutons) et les photos hors galerie : on descend au formulaire et le curseur arrive dans le champ « nom » */
+const goOrder=()=>{const o=$("#order"),n=$("#of [name=nom]");if(!o||!n)return false;
+ o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+ try{n.focus({preventScroll:true})}catch(x){n.focus()}return true};
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder())e.preventDefault()});
+$$(".feat-img img").forEach(i=>i.addEventListener("click",goOrder));
 
 /* ───────── Apparition douce au défilement ───────── */
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
