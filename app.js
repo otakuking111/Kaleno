@@ -189,3 +189,22 @@ if($(".mx")){
  if(o.tel){$("#mx-p").textContent=`${o.p} · ${o.prix} DH`;$("#mx-tel").textContent=o.tel;$("#mx-sum").hidden=false}
 }
 })();
+
+/* ANALYTICS-START: ajouté par admin.py depuis Réglages - ne pas modifier à la main */
+(function(){
+  var CODE="kaleno";
+  /* page produit /p/<slug>/ -> « slug » ; accueil et autres -> « accueil » */
+  var m=location.pathname.match(/\/p\/([^\/]+)/),slug=m?m[1]:"accueil";
+  var s=document.createElement("script");s.async=true;s.src="https://gc.zgo.at/count.js";
+  s.setAttribute("data-goatcounter","https://"+CODE+".goatcounter.com/count");
+  document.head.appendChild(s);
+  function ev(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:name+"/"+slug,title:name,event:true})}catch(x){}}
+  document.addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+    var h=a.getAttribute("href")||"";
+    if(h==="#order")ev("cta");                       /* clic sur « Commander / اطلب الآن » */
+    else if(h.indexOf("wa.me")>-1)ev("whatsapp");     /* clic sur WhatsApp */
+  },true);
+  document.addEventListener("submit",function(e){if(e.target&&e.target.id==="of")ev("commande")},true);   /* commande envoyée */
+})();
+/* ANALYTICS-END */

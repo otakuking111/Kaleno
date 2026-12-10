@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Kaleno admin (local). Run: python3 admin.py  ->  http://127.0.0.1:8766"""
-import base64,hashlib,html,json,re,secrets,shutil,subprocess,unicodedata,datetime as dt
+import base64,hashlib,html,json,os,re,secrets,shutil,subprocess,time,unicodedata,datetime as dt
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-import urllib.request,urllib.parse
+import urllib.request,urllib.parse,urllib.error
 from urllib.parse import urljoin,urlparse
 R=Path(__file__).resolve().parent;PJ=R/"products.json";CF=R/"config.json";TOKEN=secrets.token_urlsafe(16)
 def rj(p,d):
@@ -57,12 +57,126 @@ def avis_api(path,b):
         r=avis_add(b["slug"],b["nom"],b["avis"],b["id"])
         if not r["ok"]:return r
     return sheet({"action":"mod","id":b["id"],"st":"ok" if b["ok"] else "no"})
+# ───────────────────────── Suivi des visiteurs (GoatCounter : gratuit, sans cookies) ─────────────────────────
+GF=Path.home()/".kaleno-goatcounter-token"   # token API : hors du dépôt, jamais publié
+A_START="/* ANALYTICS-START: ajouté par admin.py depuis Réglages - ne pas modifier à la main */"
+A_END="/* ANALYTICS-END */"
+ANALYTICS_JS=r"""(function(){
+  var CODE=@@CODE@@;
+  /* page produit /p/<slug>/ -> « slug » ; accueil et autres -> « accueil » */
+  var m=location.pathname.match(/\/p\/([^\/]+)/),slug=m?m[1]:"accueil";
+  var s=document.createElement("script");s.async=true;s.src="https://gc.zgo.at/count.js";
+  s.setAttribute("data-goatcounter","https://"+CODE+".goatcounter.com/count");
+  document.head.appendChild(s);
+  function ev(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:name+"/"+slug,title:name,event:true})}catch(x){}}
+  document.addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+    var h=a.getAttribute("href")||"";
+    if(h==="#order")ev("cta");                       /* clic sur « Commander / اطلب الآن » */
+    else if(h.indexOf("wa.me")>-1)ev("whatsapp");     /* clic sur WhatsApp */
+  },true);
+  document.addEventListener("submit",function(e){if(e.target&&e.target.id==="of")ev("commande")},true);   /* commande envoyée */
+})();"""
+def parse_gc(v):
+    """'' = aucun · str = code valide · None = invalide (accepte aussi https://code.goatcounter.com)"""
+    v=str(v or "").strip().lower()
+    if not v:return ""
+    m=re.fullmatch(r"(?:https?://)?([a-z0-9][a-z0-9-]{0,40})(?:\.goatcounter\.com)?/?",v)
+    return m.group(1) if m else None
+def apply_tracking(c):
+    """écrit (ou retire) le bloc de suivi à la fin de app.js, d'après config.json"""
+    f=R/"app.js";src=f.read_text("utf8");a=src.find(A_START)
+    if a!=-1:src=src[:a]+src[src.index(A_END,a)+len(A_END):]
+    src=src.rstrip()+"\n";code=parse_gc(c.get("goatcounter")) or ""
+    if code:src+="\n"+A_START+"\n"+ANALYTICS_JS.replace("@@CODE@@",json.dumps(code))+"\n"+A_END+"\n"
+    if src!=f.read_text("utf8"):f.write_text(src,"utf8")
+def ver():return hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
+def bump_index():
+    """index.html est statique : on met à jour ses numéros de version (style.css / app.js) pour vider le cache"""
+    f=R/"index.html"
+    if not f.exists():return
+    t=f.read_text("utf8");n=re.sub(r"((?:style\.css|app\.js)\?v=)[^\"']+",r"\g<1>"+ver(),t)
+    if n!=t:f.write_text(n,"utf8")
+def gc_token():return GF.read_text("utf8").strip() if GF.exists() else ""
+def gc_save_token(tok):
+    if tok:
+        GF.write_text(tok,"utf8")
+        try:os.chmod(GF,0o600)
+        except OSError:pass
+    elif GF.exists():GF.unlink()
+class GCError(Exception):pass
+def gc_get(code,token,path,**params):
+    req=urllib.request.Request(f"https://{code}.goatcounter.com/api/v0/{path}?"+urllib.parse.urlencode(params),headers={"Authorization":"Bearer "+token,"Accept":"application/json","User-Agent":"Kaleno-Admin"})
+    try:
+        with urllib.request.urlopen(req,timeout=12) as r:return json.loads(r.read().decode("utf8"))
+    except urllib.error.HTTPError as e:
+        if e.code in(401,403):raise GCError("GoatCounter refuse le token. Crée un nouveau token avec la permission « Read statistics ».")
+        if e.code==404:raise GCError("Site GoatCounter introuvable. Vérifie le code dans Réglages.")
+        if e.code==429:raise GCError("GoatCounter est occupé. Réessaie dans un instant.")
+        raise GCError(f"Erreur GoatCounter {e.code}.")
+    except (OSError,ValueError):raise GCError("Impossible de joindre GoatCounter. Vérifie ta connexion internet.")
+def gc_range(days):
+    end=dt.datetime.now(dt.timezone.utc).replace(minute=0,second=0,microsecond=0)+dt.timedelta(hours=1);f="%Y-%m-%dT%H:%M:%SZ"
+    return (end-dt.timedelta(days=days)).strftime(f),end.strftime(f)
+def gc_stats(code,token,days):
+    start,end=gc_range(days)
+    def get(path,**kw):
+        o=gc_get(code,token,path,start=start,end=end,**kw);time.sleep(.3);return o   # GoatCounter : 4 requêtes/seconde max
+    total,hits=get("stats/total"),get("stats/hits",limit=100)
+    refs,locs=get("stats/toprefs",limit=8),get("stats/locations",limit=8)
+    P={p["slug"]:p for p in rj(PJ,[])};prod={};pages=[];tot={"commande":0,"cta":0,"whatsapp":0}
+    row=lambda s:prod.setdefault(s,{"views":0,"cta":0,"orders":0,"wa":0})
+    for x in hits.get("hits") or []:
+        path=str(x.get("path") or "").lstrip("/");n=int(x.get("count") or 0);k,_,s=path.partition("/");s=s.strip("/")
+        if x.get("event"):
+            if k in tot:tot[k]+=n;r=row(s);r[{"commande":"orders","cta":"cta","whatsapp":"wa"}[k]]+=n
+        elif k=="p" and s:row(s.split("/")[0])["views"]+=n
+        else:pages.append({"path":"/"+path,"title":str(x.get("title") or ""),"count":n})
+    series=[{"d":str(d.get("day") or "")[:10],"v":int(d["daily"]) if d.get("daily") is not None else int(sum(d.get("hourly") or []))} for d in total.get("stats") or []]
+    if days==1:   # 24 h : une barre par heure
+        t0=dt.datetime.strptime(start,"%Y-%m-%dT%H:%M:%SZ");series=[]
+        for d in sorted(total.get("stats") or [],key=lambda x:str(x.get("day") or "")):
+            try:base=dt.datetime.strptime(str(d.get("day"))[:10],"%Y-%m-%d")
+            except ValueError:continue
+            hrs=list(d.get("hourly") or [])+[0]*24
+            for i,v in enumerate(hrs[:24]):
+                ts=base+dt.timedelta(hours=i)
+                if t0<=ts<t0+dt.timedelta(hours=24):series.append({"d":ts.strftime("%Y-%m-%dT%H:%M:%SZ"),"v":int(v or 0)})
+    names=lambda o:[{"name":str(r.get("name") or "").strip() or "Direct / inconnu","count":int(r.get("count") or 0)} for r in o.get("stats") or []]
+    vis=max(0,int(total.get("total") or 0)-int(total.get("total_events") or 0))
+    plist=[{"slug":s,"name":(P.get(s) or {}).get("name_fr",s),"cover":next(iter((P.get(s) or {}).get("images") or []),""),**v} for s,v in prod.items() if s!="accueil"]
+    plist.sort(key=lambda r:(-r["orders"],-r["views"]))
+    return {"days":days,"hourly":days==1,"visitors":vis,"orders":tot["commande"],"cta":tot["cta"],"wa":tot["whatsapp"],"series":series,
+            "pages":sorted(pages,key=lambda p:-p["count"])[:8],"refs":names(refs),"countries":names(locs),"products":plist[:10],
+            "fetchedAt":dt.datetime.now().strftime("%H:%M")}
+_gc_cache={}
+def gc_api(path,b):
+    c=rj(CF,{})
+    if path=="gc_token":gc_save_token(str(b.get("token") or "").strip());_gc_cache.clear();return {"ok":True}
+    if path=="gc_test":
+        typed=parse_gc(b.get("goatcounter"))
+        if typed is None:return {"ok":False,"err":"Le code ne peut contenir que des lettres, chiffres et tirets (ex : kaleno)."}
+        code=typed or parse_gc(c.get("goatcounter")) or "";token=str(b.get("token") or "").strip() or gc_token()
+        if not code:return {"ok":False,"err":"Entre d'abord le code GoatCounter."}
+        if not token:return {"ok":False,"err":"Colle d'abord ton token API."}
+        s,e=gc_range(7)
+        try:t=gc_get(code,token,"stats/total",start=s,end=e)
+        except GCError as x:return {"ok":False,"err":str(x)}
+        return {"ok":True,"visitors":max(0,int(t.get("total") or 0)-int(t.get("total_events") or 0))}
+    days=b.get("days") if b.get("days") in(1,7,30,90) else 7
+    code,token=parse_gc(c.get("goatcounter")) or "",gc_token()
+    if not code or not token:return {"ok":True,"configured":False,"hasCode":bool(code),"hasToken":bool(token)}
+    hit=_gc_cache.get((code,days))
+    if hit and time.time()-hit[0]<60 and not b.get("refresh"):return hit[1]
+    try:res={"ok":True,"configured":True,**gc_stats(code,token,days)}
+    except GCError as x:return {"ok":False,"err":str(x)}
+    _gc_cache[(code,days)]=(time.time(),res);return res
 def page(p,c):
     e=html.escape;S=c["site"].rstrip("/");u="../../";im=p["images"];n=e(p["name_fr"]);a=e(p["name_ar"])
     wa=c["whatsapp"];price=p["price"];old=p.get("old_price") or 0
     off=round((1-price/old)*100) if old and old>price else 0
     cv=cover(im);desc=p.get("desc","");tel="+"+re.sub(r"\D","",wa);show=fmt_phone(wa)
-    V=hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
+    V=ver()
     badge='<span class="badge">PROMO</span>' if off else ""
     slides="".join(
         '<figure class="gal-slide">'+(badge if i==0 else "")+
@@ -116,7 +230,7 @@ def page(p,c):
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
 def merci(c):
-    e=html.escape;V=hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
+    e=html.escape;V=ver()
     steps="".join(f'<li><div><h2>{t}</h2><p>{d}</p><small dir="ltr">{fr}</small></div></li>' for t,d,fr in(
       ("سنتصل بك لتأكيد الطلبية","سيتم التواصل معك على الرقم الذي أدخلته، فأبقِ هاتفك قريباً منك.","Nous vous contactons pour confirmer votre commande."),
       ("استلم طلبيتك","بعد التأكيد نرسلها إليك بتوصيل مجاني. المرجو أن تكون متواجداً لاستلامها.","Après confirmation, livraison gratuite : merci de la réceptionner."),
@@ -135,7 +249,7 @@ def merci(c):
 <footer class="ft ft-s"><img class="ft-logo" src="../assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
 <script src="../app.js?v={V}"></script></body></html>'''
 def rebuild():
-    c,P=rj(CF,{}),rj(PJ,[]);(R/"p").mkdir(exist_ok=True);keep={p["slug"] for p in P}
+    c,P=rj(CF,{}),rj(PJ,[]);apply_tracking(c);bump_index();(R/"p").mkdir(exist_ok=True);keep={p["slug"] for p in P}
     for d in (R/"p").iterdir():
         if d.is_dir() and d.name not in keep:shutil.rmtree(d)
     for p in P:
@@ -276,11 +390,15 @@ def web(path,b):
         return grab(b["url"],gif)
     except Exception as e:return {"ok":False,"err":"Erreur : "+str(e)[:160]}
 def api(path,b):
-    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[])}
+    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token())}
+    if path in("gc_stats","gc_test","gc_token"):return gc_api(path if path!="gc_stats" else "gc_stats",b or {})
     if path.startswith("avis_"):return avis_api(path,b)
     if path=="save":return save(b)
     if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);rebuild();return {"ok":True}
-    if path=="config":c=rj(CF,{});c.update({k:str(b[k]).strip() for k in("site","whatsapp","sheet")});wj(CF,c);rebuild();return {"ok":True}
+    if path=="config":
+        g=parse_gc(b.get("goatcounter"))
+        if g is None:return {"ok":False,"err":"Code GoatCounter invalide (lettres, chiffres et tirets seulement)."}
+        c=rj(CF,{});c.update({k:str(b[k]).strip() for k in("site","whatsapp","sheet")});c["goatcounter"]=g;wj(CF,c);rebuild();return {"ok":True}
     if path in("images","pageimgs","grab"):return web(path,b)
     if path=="publish":return publish()
     return {"ok":False}
@@ -313,8 +431,14 @@ button{background:var(--coral);color:var(--ink);border:0;border-radius:99px;padd
 .t{position:relative;display:inline-block;margin:3px;cursor:pointer;vertical-align:top}.t img{width:72px;height:72px;object-fit:cover;border-radius:12px;display:block;background:#eef3f2}
 .t em{position:absolute;left:4px;bottom:4px;background:var(--coral);color:var(--ink);font:800 10px/1 system-ui;font-style:normal;padding:3px 5px;border-radius:99px}
 .seg{display:inline-flex;background:#e8f0ee;border-radius:99px;padding:4px;gap:4px;margin:4px 0 8px}.seg button{background:transparent;color:var(--ink);padding:7px 16px}.seg button.on{background:var(--deep);color:#fff}
-.gl{background:var(--cream);border-radius:16px;padding:12px;margin:8px 0 12px}small{color:#456}hr{border:0;border-top:1px solid #e3ebe9;margin:14px 0}</style>
-<header><div><img src=/assets/logo.svg alt=Kaleno><span>Admin</span></div></header><main><div class=c><b>Produits</b><div id=L></div></div>
+.gl{background:var(--cream);border-radius:16px;padding:12px;margin:8px 0 12px}small{color:#456}hr{border:0;border-top:1px solid #e3ebe9;margin:14px 0}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}.tl div{background:var(--cream);border-radius:16px;padding:10px 12px}.tl b{display:block;font-size:24px;line-height:1.1}.tl span{font-size:12px;color:#456}.tl .hi{background:var(--coral)}.tl .hi span{color:var(--ink)}
+.bs{display:flex;align-items:flex-end;gap:2px;height:90px;margin:10px 0 2px}.bs i{flex:1;background:var(--lagoon);border-radius:3px 3px 0 0;min-height:3px;opacity:.85}.bs i:hover{background:var(--coral);opacity:1}
+.ax{display:flex;justify-content:space-between;font-size:11px;color:#456}.lc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}.lc h4{margin:0 0 4px;font-size:13px}
+.lr{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #eef2f1;font-size:13px}.lr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt2{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.pt2 th,.pt2 td{padding:6px 4px;text-align:right;border-bottom:1px solid #eef2f1}.pt2 th:first-child,.pt2 td:first-child{text-align:left}.pt2 th{font-size:11px;color:#456;font-weight:600}</style>
+<header><div><img src=/assets/logo.svg alt=Kaleno><span>Admin</span></div></header><main><div class=c><b>📊 Statistiques</b> <span class=seg id=SR><button id=sd1 onclick="st(1)">24 h</button><button id=sd7 class=on onclick="st(7)">7 jours</button><button id=sd30 onclick="st(30)">30 jours</button><button id=sd90 onclick="st(90)">90 jours</button></span> <button class=g onclick="st(0,1)">↻</button><div id=ST><p>Chargement…</p></div></div>
+<div class=c><b>Produits</b><div id=L></div></div>
 <div class=c><b>Produit (ajouter / modifier)</b><br><br>Nom FR<input id=nf>الاسم AR<input id=na dir=rtl>Prix DH<input id=pr type=number>Ancien prix (optionnel)<input id=op type=number>Catégorie<select id=ct><option value=gadgets>Gadgets</option><option value=cosmetique>Cosmétique</option><option value=complements>Compléments alimentaires</option><option value=bien-etre>Bien-être</option></select>
 Photos et GIF (la 1ère = principale · clic sur une image = supprimer)<input id=fi type=file accept=image/* multiple><div id=IM></div>
 <div class=gl><b>🎞️ Tu as un GIF ? Colle juste son lien</b><input id=gl placeholder="https://…/mon-gif.gif   (ou le lien d'une page Giphy / Tenor)"><button class=g onclick=ag()>➕ Ajouter ce GIF</button> <small id=gs>Le GIF garde son animation (max 8 Mo).</small></div>
@@ -323,11 +447,11 @@ Recherche automatique<br><span class=seg><button id=m_p class=on onclick="sm('ph
 Avantages — une ligne chacun : titre | texte<textarea id=ft rows=5></textarea>Description<textarea id=ds rows=3></textarea><button onclick=sv()>Enregistrer</button> <button class=g onclick=rs()>Nouveau</button></div>
 <div class=c><b>Avis clients / آراء الزبائن</b><p><button class=g onclick=al()>↻ Voir les avis en attente</button> <small id=as></small></p><div id=AP></div>
 <hr><small>Avis publiés</small><div id=AV></div><hr><small>Ajouter un avis reçu d'un vrai client (WhatsApp…), avec son accord</small><select id=a_s></select><input id=a_n placeholder="Prénom" dir=auto><textarea id=a_t rows=2 maxlength=400 dir=auto placeholder="Son avis"></textarea><button onclick=aa()>Ajouter</button></div>
-<div class=c><b>Réglages</b><br><br>Site (URL)<input id=c_site>WhatsApp (212...)<input id=c_whatsapp>Google Sheet (URL Apps Script)<input id=c_sheet><button onclick=cf()>Enregistrer</button><hr>Clé des avis (la même que KEY dans Apps Script)<input id=ak type=password><button class=g onclick=sk()>Enregistrer la clé</button></div>
+<div class=c><b>Réglages</b><br><br>Site (URL)<input id=c_site>WhatsApp (212...)<input id=c_whatsapp>Google Sheet (URL Apps Script)<input id=c_sheet>Suivi des visiteurs — code GoatCounter <small>(la 1ère partie de https://<b>CODE</b>.goatcounter.com · vide = suivi désactivé)</small><input id=c_goatcounter placeholder="kaleno"><button onclick=cf()>Enregistrer</button><hr>Clé des avis (la même que KEY dans Apps Script)<input id=ak type=password><button class=g onclick=sk()>Enregistrer la clé</button><hr>Token API GoatCounter <small>(Settings → API → nouveau token, permission « Read statistics » · reste sur cet ordinateur, jamais publié)</small><input id=gtk type=password autocomplete=off placeholder="Coller le token"><button class=g onclick=gt()>Enregistrer le token</button> <button class=g onclick=gx()>Tester la connexion</button> <small id=gs2></small><p><small>Mise en route : 1) crée un site gratuit sur goatcounter.com  2) copie son code ci-dessus et clique « Enregistrer »  3) crée le token API et enregistre-le  4) clique « Publier le site » pour activer le suivi. Pour ne pas te compter toi-même : ouvre une fois ton site avec <b>#toggle-goatcounter</b> à la fin de l'adresse.</small></p></div>
 <div class=c><button class=g onclick=pb()>🚀 Publier le site</button><pre id=lg></pre></div></main>
 <script>const T="@@T@@",$=i=>document.getElementById(i);let E=null,M=[],S;
 const api=async(p,b)=>(await fetch("/api/"+p,{method:b?"POST":"GET",headers:{"X-Token":T},body:b?JSON.stringify(b):undefined})).json();
-async function ld(){S=await api("state");$("L").innerHTML=S.products.map(p=>`<div class=r><span>${p.name_fr} — ${p.price} DH</span><span><a href="/p/${p.slug}/" target=_blank>↗</a> <button class=g onclick="ed('${p.slug}')">Modifier</button> <button onclick="dl('${p.slug}')">×</button></span></div>`).join("")||"Aucun produit.";["site","whatsapp","sheet"].forEach(k=>$("c_"+k).value=S.config[k]||"");
+async function ld(){S=await api("state");$("L").innerHTML=S.products.map(p=>`<div class=r><span>${p.name_fr} — ${p.price} DH</span><span><a href="/p/${p.slug}/" target=_blank>↗</a> <button class=g onclick="ed('${p.slug}')">Modifier</button> <button onclick="dl('${p.slug}')">×</button></span></div>`).join("")||"Aucun produit.";["site","whatsapp","sheet","goatcounter"].forEach(k=>$("c_"+k).value=S.config[k]||"");$("gtk").placeholder=S.hasToken?"•••••• token enregistré (colle un nouveau pour le remplacer)":"Coller le token";
 $("a_s").innerHTML=S.products.map(p=>`<option value="${p.slug}">${p.name_fr}</option>`).join("");
 $("AV").innerHTML=S.avis.map((r,i)=>`<div class=r><span dir=auto><b>${h(r.nom)}</b> : ${h(r.text)}</span><button onclick=ad(${i})>×</button></div>`).join("")||"<p>Aucun.</p>"}
 const h=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -350,7 +474,20 @@ function ed(s){const p=S.products.find(x=>x.slug==s);E=s;M=[...p.images];$("nf")
 async function sv(){const f=$("ft").value.split("\\n").filter(x=>x.trim()).map(l=>{const[a,...b]=l.split("|");return{t:a.trim(),d:b.join("|").trim()}});
 const r=await api("save",{slug:E,name_fr:$("nf").value,name_ar:$("na").value,price:+$("pr").value,old_price:+$("op").value||0,category:$("ct").value,images:M,features:f,desc:$("ds").value});alert(r.ok?"✅ Enregistré. Clique « Publier le site ».":r.err);if(r.ok){rs();ld()}}
 async function dl(s){if(confirm("Supprimer ?")){await api("delete",{slug:s});ld()}}
-async function cf(){await api("config",{site:$("c_site").value,whatsapp:$("c_whatsapp").value,sheet:$("c_sheet").value});alert("✅ Enregistré (toutes les pages mises à jour). Publie.")}
+async function cf(){const r=await api("config",{site:$("c_site").value,whatsapp:$("c_whatsapp").value,sheet:$("c_sheet").value,goatcounter:$("c_goatcounter").value});alert(r.ok?"✅ Enregistré (toutes les pages mises à jour). Clique « Publier le site ».":r.err);if(r.ok)st(0,1)}
+async function gt(){await api("gc_token",{token:$("gtk").value});$("gtk").value="";await ld();$("gs2").textContent="✅ Token enregistré sur cet ordinateur.";st(0,1)}
+async function gx(){const s=$("gs2");s.textContent="Test…";const r=await api("gc_test",{goatcounter:$("c_goatcounter").value,token:$("gtk").value});s.textContent=r.ok?"✅ Connecté · "+r.visitors+" visiteurs ces 7 derniers jours":"❌ "+r.err}
+let SD=7;const fm=n=>Number(n||0).toLocaleString("fr-FR");
+async function st(d,force){if(d)SD=d;[1,7,30,90].forEach(x=>$("sd"+x).className=x==SD?"on":"");const b=$("ST");b.innerHTML="<p>Chargement…</p>";const r=await api("gc_stats",{days:SD,refresh:!!force});
+ if(!r.ok){b.innerHTML="<p>❌ "+h(r.err||"Erreur")+"</p>";return}
+ if(!r.configured){b.innerHTML="<p>"+(r.hasCode?"Presque fini : colle ton token API GoatCounter dans Réglages (en bas).":"Le suivi n'est pas encore activé. C'est gratuit, sans cookies, et ça prend 3 minutes : voir « Réglages » en bas de la page.")+"</p>";return}
+ const lab=x=>r.hourly?new Date(x).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):x,mx=Math.max(1,...r.series.map(x=>x.v)),rate=r.visitors?(r.orders/r.visitors*100).toFixed(1).replace(".",",")+" %":"–",
+  tile=(n,l,c)=>`<div class="${c||""}"><b>${n}</b><span>${l}</span></div>`,lst=(t,a,f)=>`<div><h4>${t}</h4>${a.length?a.map(f).join(""):"<small>Pas encore de données</small>"}</div>`,lr=(n,c)=>`<div class=lr><span title="${h(n)}">${h(n)}</span><b>${fm(c)}</b></div>`;
+ b.innerHTML=`<div class=tl>${tile(fm(r.visitors),"Visiteurs")}${tile(fm(r.orders),"Commandes envoyées","hi")}${tile(fm(r.cta),"Clics « Commander »")}${tile(fm(r.wa),"Clics WhatsApp")}${tile(rate,"Commandes / visiteur")}</div>`
+  +`<div class=bs>${r.series.map(x=>`<i title="${lab(x.d)} · ${x.v} visiteurs" style="height:${Math.max(3,Math.round(x.v/mx*100))}%"></i>`).join("")}</div>`+(r.series.length?`<div class=ax><span>${lab(r.series[0].d)}</span><span>${lab(r.series[r.series.length-1].d)}</span></div>`:"")
+  +(r.products.length?`<table class=pt2><tr><th>Produit</th><th>Visiteurs</th><th>Clics Commander</th><th>WhatsApp</th><th>Commandes</th></tr>${r.products.map(p=>`<tr><td>${h(p.name)}</td><td>${fm(p.views)}</td><td>${fm(p.cta)}</td><td>${fm(p.wa)}</td><td><b>${fm(p.orders)}</b></td></tr>`).join("")}</table>`:"")
+  +`<div class=lc>${lst("D\u2019où viennent les visiteurs",r.refs,x=>lr(x.name,x.count))}${lst("Pays",r.countries,x=>lr(x.name,x.count))}${lst("Pages les plus vues",r.pages,x=>lr(x.title||x.path,x.count))}</div>`
+  +`<small>Mis à jour à ${r.fetchedAt} · visiteurs uniques · tes propres visites ne sont pas comptées si tu as utilisé #toggle-goatcounter.</small>`}
 async function pb(){$("lg").textContent="...";const r=await api("publish",{});$("lg").textContent=(r.ok?"✅ Publié\\n":"❌ Erreur\\n")+r.log}
 let CD=[];
 const hs=i=>{const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");x.drawImage(i,0,0,8,8);const d=x.getImageData(0,0,8,8).data,g=[];for(let p=0;p<64;p++)g.push(d[p*4]+d[p*4+1]+d[p*4+2]);const a=g.reduce((s,v)=>s+v)/64;return g.map(v=>v>a?1:0)};
@@ -381,7 +518,7 @@ async function au(){const st=$("st"),u=$("pg").value.trim();
    const h=hs(i);if(hh.some(o=>o.filter((v,k)=>v!=h[k]).length<=5))continue;
    hh.push(h);M.push(cv(i,1200).toDataURL("image/jpeg",.82));got++;it.used=1;pt()}catch(e){}}
  st.textContent=`✅ ${got}/${n} photos ajoutées. Clique sur une photo pour la supprimer, ou choisis-en une autre ci-dessous. Vérifie qu'il n'y a pas de logo ou de numéro d'un autre vendeur.`;cd()}
-ld()</script>'''
+ld().then(()=>st(7))</script>'''
 if __name__=="__main__":
     rebuild();print("Admin: http://127.0.0.1:8766/admin   |   Aperçu du site: http://127.0.0.1:8766/")
     ThreadingHTTPServer(("127.0.0.1",8766),H).serve_forever()
