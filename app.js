@@ -127,15 +127,19 @@ if(stk&&"IntersectionObserver" in window){
 /* « اطلب الآن » : on descend au formulaire, le champ « nom » monte en haut de l'écran (téléphone) et reçoit le curseur.
    Un clic sur une photo (hors galerie) : on descend simplement au formulaire, sans clavier. */
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const goOrder=(typing)=>{const o=$("#order"),n=$("#of [name=nom]");if(!o||!n)return false;
- const phone=matchMedia("(max-width:1023px)").matches;
- const tgt=()=>Math.max(0,Math.round(((typing&&phone)?n:o).getBoundingClientRect().top+scrollY-(typing&&phone?14:12)));
- if(!typing){scrollTo({top:tgt(),behavior:reduce?"auto":"smooth"});return true}
- if(phone){scrollTo({top:tgt(),behavior:"auto"})}else o.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+const goOrder=(typing)=>{const o=$("#order"),n=$("#of [name=nom]"),h=$("#of .fm-help")||$("#of .btn");if(!o||!n)return false;
+ const phone=matchMedia("(max-width:1023px)").matches,vv=window.visualViewport,H0=vv?vv.height:innerHeight;let kb=false;
+ /* téléphone : la dernière ligne du formulaire (« Une question ? WhatsApp ») se pose juste au-dessus du clavier, quelle que soit la taille de l'écran */
+ const tgt=()=>{const vis=kb?(vv?vv.height:innerHeight):H0*.58;
+  const bas=scrollY+h.getBoundingClientRect().bottom-(vis-4),nom=scrollY+n.getBoundingClientRect().top-8;
+  return Math.max(0,Math.round(Math.min(bas,nom)))};
+ const top=()=>Math.max(0,Math.round(o.getBoundingClientRect().top+scrollY-12));
+ if(!typing){scrollTo({top:top(),behavior:reduce?"auto":"smooth"});return true}
+ if(phone){scrollTo({top:tgt(),behavior:"instant"})}else o.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
  try{n.focus({preventScroll:true})}catch(x){n.focus()}
- if(phone){const vv=window.visualViewport,fix=()=>scrollTo({top:tgt(),behavior:"auto"});
-  if(vv){const h=()=>{fix();clearTimeout(w)},w=setTimeout(()=>vv.removeEventListener("resize",h),900);vv.addEventListener("resize",h,{once:true})}
-  setTimeout(fix,350)}
+ if(phone){const fix=()=>{kb=true;scrollTo({top:tgt(),behavior:"instant"})};
+  const ev=vv||window;let k=0;const h2=()=>{if(++k>3)ev.removeEventListener("resize",h2);fix()};ev.addEventListener("resize",h2);
+  setTimeout(()=>ev.removeEventListener("resize",h2),1500);setTimeout(()=>{if(vv&&vv.height<H0-80)fix()},400);setTimeout(()=>{if(vv&&vv.height<H0-80)fix()},900)}
  return true};
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder(true))e.preventDefault()});
 $$(".feat-img img").forEach(i=>i.addEventListener("click",()=>goOrder(false)));
