@@ -145,10 +145,10 @@ if(av){
  a.onsubmit=async e=>{e.preventDefault();
   const d=new FormData(a),b=a.querySelector("button"),nom=d.get("nom").trim(),txt=d.get("avis").trim();
   if(!nom||!txt||d.get("site_web"))return;
-  if(!o.dataset.sheet)location.href=`https://wa.me/${o.dataset.wa}?text=`+encodeURIComponent(`Avis Kaleno\nProduit : ${o.dataset.p}\nNom : ${nom}\nAvis : ${txt}`);
-  else{b.disabled=true;d.append("type","avis");d.append("slug",a.dataset.slug);
-   try{await fetch(o.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)})}
-   catch(x){b.disabled=false;alert("Erreur, réessayez / حاول مرة أخرى");return}}
+  if(!o.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : rien n'est envoyé
+  b.disabled=true;d.append("type","avis");d.append("slug",a.dataset.slug);
+  try{await fetch(o.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)})}
+  catch(x){b.disabled=false;alert("Erreur, réessayez / حاول مرة أخرى");return}
   a.innerHTML='<p class="av-ok" role="status"><span dir="rtl">شكراً لك! سيتم معالجة تعليقك، وبعد 24 ساعة سيظهر.</span><br>Merci ! Votre avis sera traité puis affiché sous 24 h.</p>'};
 }
 
@@ -156,16 +156,12 @@ if(av){
 const f=$("#of");
 if(f)f.onsubmit=async e=>{e.preventDefault();
  const d=new FormData(f),b=f.querySelector("button");
+ if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
  d.append("produit",f.dataset.p);d.append("prix",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
- const merci=wa=>{try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:f.dataset.p,prix:f.dataset.price,wa}))}catch(x){}
-  location.href="../../merci/"+(wa?"#wa":"")};
- if(!f.dataset.sheet){
-  const u=`https://wa.me/${f.dataset.wa}?text=`+encodeURIComponent(`Commande Kaleno\nProduit : ${f.dataset.p} (${f.dataset.price} DH)\nNom : ${d.get("nom")}\nTél : ${d.get("tel")}\nAdresse : ${d.get("adr")}`);
-  const w=window.open(u,"_blank");if(!w){location.href=u;return}
-  w.opener=null;merci(u);return}
  b.disabled=true;
  try{await fetch(f.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)});
-  merci()}
+  try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:f.dataset.p,prix:f.dataset.price}))}catch(x){}
+  location.href="../../merci/"}
  catch(x){b.disabled=false;alert("Erreur, réessayez / حاول مرة أخرى")}};
 if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();f.querySelector("button").disabled=false}});
 
@@ -173,8 +169,5 @@ if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();f.querySelector("
 if($(".mx")){
  let o={};try{o=JSON.parse(sessionStorage.getItem("kcmd"))||{}}catch(x){}
  if(o.tel){$("#mx-p").textContent=`${o.p} · ${o.prix} DH`;$("#mx-tel").textContent=o.tel;$("#mx-sum").hidden=false}
- if(location.hash==="#wa"&&o.wa){   // sans Google Sheet : la commande part seulement après « Envoyer » dans WhatsApp
-  $("#mx-h").textContent="خطوة أخيرة: اضغط «إرسال» في واتساب";$("#mx-s").textContent="Dernière étape : envoyez le message WhatsApp pour valider.";
-  const a=$("#mx-wa");a.href=o.wa;a.hidden=false}
 }
 })();

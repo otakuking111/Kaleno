@@ -101,23 +101,21 @@ def page(p,c):
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
 <section class="order">{wave_top.replace("f-deep","f-deep")}
-<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-wa="{wa}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
+<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
 <div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b>{price} DH</b></span></div>
 <p class="fm-free">{TRUCK}<span>Livraison gratuite</span><b dir="rtl">التوصيل مجاني</b></p>
-<div class="fm-warn" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM12 8v5M12 16.500v.01"/></svg><div><p dir="rtl" lang="ar"><b>تنويه:</b> نحن نتعامل مع الزبائن الجادين فقط. إذا لم تكن متأكداً من أنك ستستلم الطلبية، فلا تقم بملء الاستمارة.</p><small dir="ltr">Clients sérieux uniquement : si vous n’êtes pas sûr de réceptionner votre colis, merci de ne pas remplir ce formulaire.</small></div></div>
+<div class="fm-warn" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM12 8v5M12 16.500v.01"/></svg><div><p dir="rtl" lang="ar"><b>تنويه:</b> نحن نتعامل مع الزبائن الجادين فقط. إذا لم تكن متأكداً من أنك ستستلم الطلبية، فلا تقم بملء الاستمارة.</p></div></div>
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
 <input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
 <textarea name="adr" rows="2" autocomplete="street-address" placeholder="اكتب العنوان والمدينة / Votre adresse et votre ville" aria-label="العنوان والمدينة / Adresse et ville" required></textarea>
-<div class="fm-call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><div><p dir="rtl" lang="ar">بعد الضغط على «اطلب الآن» سيتم التواصل معك على الرقم الذي أدخلته لتأكيد طلبيتك.</p><small dir="ltr">Après avoir commandé, nous vous contacterons au numéro saisi pour confirmer.</small></div></div>
-<button class="btn">Commander / اطلب الآن</button>
-<p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
+<button class="btn">Commander / اطلب الآن</button></form></section>
 {avis_html(p["slug"])}
 </main>
 <footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
 def merci(c):
-    e=html.escape;wa=c["whatsapp"];V=hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
+    e=html.escape;V=hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
     steps="".join(f'<li><div><h2>{t}</h2><p>{d}</p><small dir="ltr">{fr}</small></div></li>' for t,d,fr in(
       ("سنتصل بك لتأكيد الطلبية","سيتم التواصل معك على الرقم الذي أدخلته، فأبقِ هاتفك قريباً منك.","Nous vous contactons pour confirmer votre commande."),
       ("استلم طلبيتك","بعد التأكيد نرسلها إليك بتوصيل مجاني. المرجو أن تكون متواجداً لاستلامها.","Après confirmation, livraison gratuite : merci de la réceptionner."),
@@ -125,14 +123,13 @@ def merci(c):
     return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Merci — Kaleno</title><meta name="theme-color" content="#172b3d"><link rel="icon" href="../assets/icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css?v={V}"></head><body>
-<header class="top"><div class="top-in"><a href="../" aria-label="Kaleno"><img src="../assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp">{WA}</a></div></header>
+<header class="top"><div class="top-in"><a href="../" aria-label="Kaleno"><img src="../assets/logo.svg" alt="Kaleno" width="102" height="30"></a></div></header>
 <main><section class="mx-hero"><svg class="mx-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
 <h1 id="mx-h" dir="rtl">شكراً لك! توصلنا بطلبك</h1><p id="mx-s">Merci ! Votre commande est bien reçue.</p>
 <p class="mx-sum" id="mx-sum" hidden><span id="mx-p"></span><span dir="rtl">رقم هاتفك: <b dir="ltr" id="mx-tel"></b></span></p>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
-<div class="mx"><a class="btn" id="mx-wa" dir="rtl" hidden>إرسال الطلب عبر WhatsApp</a><ol dir="rtl">{steps}</ol>
-<a class="btn" href="../">العودة إلى المتجر / Boutique</a>
-<p class="mx-help" dir="rtl"><span>لديك سؤال أو أخطأت في الرقم؟</span> <a href="https://wa.me/{wa}" dir="ltr">WhatsApp {fmt_phone(wa)}</a></p></div>
+<div class="mx"><ol dir="rtl">{steps}</ol>
+<a class="btn" href="../">العودة إلى المتجر / Boutique</a></div>
 <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></main>
 <footer class="ft ft-s"><img class="ft-logo" src="../assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
 <script src="../app.js?v={V}"></script></body></html>'''
