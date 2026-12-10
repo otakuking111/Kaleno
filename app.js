@@ -72,6 +72,46 @@ if(gal){
  mark(0);
 }
 
+/* ───────── Photos du haut : visionneuse (zoom, glisser, pincer) ───────── */
+if(gal){
+ const imgs=[...gal.querySelectorAll(".gal-slide img")],n=imgs.length,ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+ const lb=document.createElement("div");lb.className="lb";lb.hidden=true;lb.setAttribute("role","dialog");lb.setAttribute("aria-modal","true");lb.setAttribute("aria-label","Photo");
+ lb.innerHTML=`<div class="lb-st"><img class="lb-img" alt="" draggable="false"></div><span class="lb-n"></span><button type="button" class="lb-x" aria-label="Fermer / إغلاق">${ic("M6 6l12 12M18 6L6 18")}</button>`+
+  (n>1?`<button type="button" class="lb-nav prev" aria-label="Photo précédente">${ic("M15 5l-7 7 7 7")}</button><button type="button" class="lb-nav next" aria-label="Photo suivante">${ic("M9 5l7 7-7 7")}</button>`:"")+
+  `<div class="lb-z"><button type="button" data-z="-1" aria-label="Zoom −">${ic("M5 12h14")}</button><button type="button" data-z="1" aria-label="Zoom +">${ic("M12 5v14M5 12h14")}</button></div>`;
+ document.body.appendChild(lb);
+ const q1=x=>lb.querySelector(x),st=q1(".lb-st"),im=q1(".lb-img"),cnt=q1(".lb-n"),P=new Map();
+ let idx=0,s=1,tx=0,ty=0,opener=null,pd=0,last=0,moved=0,t0=0,sx=0,sy=0;
+ const rel=(x,y)=>{const r=st.getBoundingClientRect();return[x-r.left-r.width/2,y-r.top-r.height/2]};
+ const apply=()=>{const mx=Math.max(0,(im.offsetWidth*s-st.clientWidth)/2),my=Math.max(0,(im.offsetHeight*s-st.clientHeight)/2);
+  tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty));im.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;lb.classList.toggle("zoomed",s>1.01)};
+ const zoom=(ns,cx=0,cy=0)=>{ns=Math.max(1,Math.min(5,ns));const k=ns/s;tx=cx-(cx-tx)*k;ty=cy-(cy-ty)*k;s=ns;if(s===1)tx=ty=0;apply()};
+ const show=i=>{idx=(i+n)%n;im.src=imgs[idx].currentSrc||imgs[idx].src;im.alt=imgs[idx].alt;cnt.textContent=n>1?`${idx+1} / ${n}`:"";s=1;tx=ty=0;apply()};
+ const open=i=>{opener=document.activeElement;show(i);lb.hidden=false;document.documentElement.style.overflow="hidden";q1(".lb-x").focus()};
+ const close=()=>{lb.hidden=true;P.clear();document.documentElement.style.overflow="";if(opener&&opener.focus)opener.focus()};
+ st.addEventListener("pointerdown",e=>{st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size===1){sx=e.clientX;sy=e.clientY;t0=Date.now();moved=0}
+  else if(P.size===2){const[a,b]=[...P.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=99}});
+ st.addEventListener("pointermove",e=>{const o=P.get(e.pointerId);if(!o)return;P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),[cx,cy]=rel((a[0]+b[0])/2,(a[1]+b[1])/2);if(pd)zoom(s*d/pd,cx,cy);pd=d}
+  else if(P.size===1){moved=Math.max(moved,Math.hypot(e.clientX-sx,e.clientY-sy));if(s>1){tx+=e.clientX-o[0];ty+=e.clientY-o[1];apply()}}});
+ const up=e=>{if(!P.delete(e.pointerId)||P.size||e.type==="pointercancel")return;
+  const dx=e.clientX-sx,dy=e.clientY-sy,r=im.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  if(moved>=50&&moved<99&&s===1&&n>1&&Math.abs(dx)>Math.abs(dy)*1.5)show(idx+(dx<0?1:-1));
+  else if(moved<8&&Date.now()-t0<400){const now=Date.now();
+   if(!inside&&s===1)close();
+   else if(now-last<320){const[cx,cy]=rel(e.clientX,e.clientY);zoom(s>1?1:2.5,cx,cy);last=0}else last=now}};
+ st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
+ st.addEventListener("wheel",e=>{e.preventDefault();const[cx,cy]=rel(e.clientX,e.clientY);zoom(s*Math.exp(-e.deltaY*.002),cx,cy)},{passive:false});
+ lb.querySelectorAll(".lb-z button").forEach(b=>b.onclick=()=>zoom(s*(b.dataset.z>0?1.5:1/1.5)));
+ q1(".lb-x").onclick=close;
+ if(n>1){q1(".lb-nav.prev").onclick=()=>show(idx-1);q1(".lb-nav.next").onclick=()=>show(idx+1)}
+ document.addEventListener("keydown",e=>{if(lb.hidden)return;const k=e.key;
+  if(k==="Escape")close();else if(k==="ArrowLeft"&&n>1)show(idx-1);else if(k==="ArrowRight"&&n>1)show(idx+1);else if(k==="+"||k==="=")zoom(s*1.5);else if(k==="-")zoom(s/1.5)});
+ window.addEventListener("resize",apply);
+ imgs.forEach((i,k)=>i.addEventListener("click",()=>open(k)));
+}
+
 /* ───────── Barre de commande fixe ───────── */
 const stk=$(".stk"),cta=$("#cta"),ord=$("#order");
 if(stk&&"IntersectionObserver" in window){
@@ -82,7 +122,7 @@ if(stk&&"IntersectionObserver" in window){
 }else if(stk)stk.classList.add("show");
 
 /* ───────── Un clic sur une photo mène au formulaire ───────── */
-$$(".gal-slide img,.feat-img img").forEach(i=>i.addEventListener("click",()=>{const o=$("#order");if(o)o.scrollIntoView({behavior:"smooth",block:"start"})}));
+$$(".feat-img img").forEach(i=>i.addEventListener("click",()=>{const o=$("#order");if(o)o.scrollIntoView({behavior:"smooth",block:"start"})}));
 
 /* ───────── Commande ───────── */
 const f=$("#of");
