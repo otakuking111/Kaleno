@@ -17,6 +17,8 @@ WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.
 TRUCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>'
 CATS=("gadgets","cosmetique","complements","bien-etre")
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
+CASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM6.500 10v.01M17.500 14v.01"/></svg>'
+SHIELD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>'
 def is_gif(s):return bool(re.search(r"\.gif(\?|$)",s,re.I))
 def cover(im):return next((i for i in im if not is_gif(i)),im[0] if im else "")
 def fmt_phone(wa):
@@ -187,13 +189,18 @@ def page(p,c):
     thumbs=('<div class="gal-thumbs">'+"".join(f'<button type="button" aria-label="Photo {i+1}"><img src="{u}{x}" alt="" loading="lazy"></button>' for i,x in enumerate(im))+'</div>') if many else ""
     nav=('<button type="button" class="gal-nav prev" aria-label="Photo précédente">'+ARROW%"M15 5l-7 7 7 7"+'</button>'
          '<button type="button" class="gal-nav next" aria-label="Photo suivante">'+ARROW%"M9 5l7 7-7 7"+'</button>') if many else ""
-    gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{dots}{thumbs}</div>'
-    trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li></ul>'
+    count=f'<span class="gal-count" aria-hidden="true"><b>1</b>/{len(im)}</span>' if many else ""
+    gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{count}{dots}{thumbs}</div>'
+    chip=lambda ic,ar,fr:f'<li>{ic}<span><b dir="rtl">{ar}</b><small>{fr}</small></span></li>'
+    chips='<ul class="tchips">'+chip(CASH,"الدفع عند الاستلام","Paiement à la livraison")+chip(TRUCK,"التوصيل مجاني","Livraison gratuite")+chip(SHIELD,"افحص قبل أن تدفع","Vérifiez avant de payer")+'</ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
+    oldpp=f'<span class="pp-o"><s>{old} DH</s><em class="off">-{off}%</em></span>' if off else ""
+    fdir=lambda t:"rtl" if re.search(r"[\u0600-\u06ff]",t) else "ltr"
     feats="".join(
         (f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{f["img"]}" alt="{e(f["t"])} — {n}"></div>' if f.get("img") else '<article class="feat nm">')+
-        f'<div><h2 dir="auto">{e(f["t"])}</h2><p dir="auto">{e(f["d"])}</p></div></article>' for f in p.get("features",[]))
-    feats=f'<div class="feats">{feats}</div>' if feats else ""
+        f'<div dir="{fdir(f["t"])}"><span class="feat-n" aria-hidden="true">{i:02d}</span><h2 dir="auto">{e(f["t"])}</h2><p dir="auto">{e(f["d"])}</p></div></article>' for i,f in enumerate(p.get("features",[]),1))
+    nfe=len(p.get("features",[]))
+    feats=f'<div class="sec-h"><span dir="rtl">المميزات</span><b>{nfe}</b></div><div class="feats">{feats}</div>' if feats else ""
     ld=json.dumps({"@context":"https://schema.org","@type":"Product","name":p["name_fr"],"brand":{"@type":"Brand","name":"Kaleno"},
         "image":[f"{S}/{i}" for i in im if not is_gif(i)] or [f"{S}/{cv}"],"description":desc,
         "offers":{"@type":"Offer","priceCurrency":"MAD","price":price,"availability":"https://schema.org/InStock","url":f'{S}/p/{p["slug"]}/',"shippingDetails":{"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":0,"currency":"MAD"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"MA"}}}},ensure_ascii=False)
@@ -206,17 +213,17 @@ def page(p,c):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{u}style.css?v={V}">
 <script type="application/ld+json">{ld}</script></head><body class="has-stk">
-<a class="fbar" href="#order"><span class="fbar-in"><span class="fbar-tr" aria-hidden="true">{TRUCK}<i></i><i></i><i></i></span><span class="fbar-fr">Livraison gratuite</span><b class="ar" dir="rtl">التوصيل مجاني</b></span></a>
-<header class="top"><div class="top-in"><a href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></header>
+<header class="top"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="fchip" href="#order"><span class="fchip-tr" aria-hidden="true">{TRUCK}<i></i><i></i><i></i></span><span class="fchip-t"><b dir="rtl">التوصيل مجاني</b><small>Livraison gratuite</small></span></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
-<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldp}</div><a class="btn" id="cta" href="#order">Commander / اطلب الآن</a></div>
-{trust}</div></div>
+<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>
+{chips}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
-<section class="pbody"><div class="w">{trust}<p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
+<section class="pbody"><div class="w"><p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
 <section class="order">{wave_top.replace("f-deep","f-deep")}
 <form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
-<div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b>{price} DH</b></span></div>
+<div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
+<div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
 <p class="fm-free">{TRUCK}<span>Livraison gratuite</span><b dir="rtl">التوصيل مجاني</b></p>
 <div class="fm-warn" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM12 8v5M12 16.500v.01"/></svg><div><p dir="rtl" lang="ar"><b>تنويه:</b> نحن نتعامل مع الزبائن الجادين فقط. إذا لم تكن متأكداً من أنك ستستلم الطلبية، فلا تقم بملء الاستمارة.</p></div></div>
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>

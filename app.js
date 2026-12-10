@@ -52,12 +52,12 @@ if(grid)(async()=>{
 const gal=$("#gal");
 if(gal){
  const tr=$(".gal-track",gal), sl=[...tr.children], dots=$$(".gal-dots button"), th=$$(".gal-thumbs button"),
-       prev=$(".gal-nav.prev",gal), next=$(".gal-nav.next",gal);
+       prev=$(".gal-nav.prev",gal), next=$(".gal-nav.next",gal), cnt=$(".gal-count b",gal);
  let cur=0;
  const padL=()=>parseFloat(getComputedStyle(tr).paddingLeft)||0;
  const mark=i=>{cur=i;
   [dots,th].forEach(g=>g.forEach((b,k)=>b.setAttribute("aria-current",k===i)));
-  if(prev)prev.disabled=i===0; if(next)next.disabled=i===sl.length-1;
+  if(prev)prev.disabled=i===0; if(next)next.disabled=i===sl.length-1; if(cnt)cnt.textContent=i+1; arm();
   const t=th[i]; if(t&&t.offsetParent&&t.parentElement.scrollWidth>t.parentElement.clientWidth)t.parentElement.scrollTo({left:t.offsetLeft-t.parentElement.clientWidth/2+t.clientWidth/2,behavior:"smooth"})};
  const go=i=>{i=Math.max(0,Math.min(sl.length-1,i));tr.scrollTo({left:sl[i].offsetLeft-padL(),behavior:"smooth"})};
  let raf;
@@ -69,6 +69,18 @@ if(gal){
  dots.forEach((b,i)=>b.onclick=()=>go(i)); th.forEach((b,i)=>b.onclick=()=>go(i));
  if(prev)prev.onclick=()=>go(cur-1); if(next)next.onclick=()=>go(cur+1);
  tr.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();go(cur+1)}if(e.key==="ArrowLeft"){e.preventDefault();go(cur-1)}});
+ /* défilement automatique très doux (téléphone/tablette) : s'arrête dès que le visiteur touche la galerie,
+    se met en pause hors écran / onglet masqué, et reste coupé si « réduire les animations » est activé */
+ const AP=3800,small=matchMedia("(max-width:899px)");
+ let tm=0,seen=true,stopped=sl.length<2||matchMedia("(prefers-reduced-motion:reduce)").matches;
+ function arm(){clearTimeout(tm);if(stopped||!seen||document.hidden||!small.matches)return;tm=setTimeout(()=>go(cur>=sl.length-1?0:cur+1),AP)}
+ const stop=()=>{stopped=true;clearTimeout(tm);gal.classList.remove("auto","paused")};
+ if(!stopped){
+  gal.style.setProperty("--ap",AP+"ms");gal.classList.add("auto");
+  ["pointerdown","keydown","wheel"].forEach(ev=>gal.addEventListener(ev,stop,{passive:true,once:true}));
+  document.addEventListener("visibilitychange",()=>{gal.classList.toggle("paused",document.hidden||!seen);arm()});
+  if("IntersectionObserver" in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;gal.classList.toggle("paused",!seen||document.hidden);arm()},{threshold:.55}).observe(gal);
+ }
  mark(0);
 }
 
@@ -172,16 +184,23 @@ if(av){
 
 /* ───────── Commande ───────── */
 const f=$("#of");
+/* quantité : 1 à 10 ; le total et « 2 × 329 DH » se mettent à jour */
+let qte=1;
+if(f){const unit=+f.dataset.price,qm=$("#qm"),qp=$("#qp"),qv=$("#qv"),qt=$("#qt"),qs=$("#qs"),MAX=10;
+ const upd=()=>{qv.textContent=qte;qt.textContent=unit*qte+" DH";qs.hidden=qte<2;qs.textContent=qte+" × "+unit+" DH";qm.disabled=qte<=1;qp.disabled=qte>=MAX};
+ qm.onclick=()=>{if(qte>1){qte--;upd()}};qp.onclick=()=>{if(qte<MAX){qte++;upd()}};
+ addEventListener("pageshow",()=>{qte=1;upd()})}
 if(f)f.onsubmit=async e=>{e.preventDefault();
- const d=new FormData(f),b=f.querySelector("button");
+ const d=new FormData(f),b=f.querySelector("button.btn");
  if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
- d.append("produit",f.dataset.p);d.append("prix",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
+ const tot=f.dataset.price*qte;   // compatible avec l'ancien script Google : « Produit » = nom ×N, « Prix » = total
+ d.append("produit",qte>1?f.dataset.p+" ×"+qte:f.dataset.p);d.append("prix",tot);d.append("qte",qte);d.append("prix_unitaire",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
  b.disabled=true;b.classList.add("ld");
  try{await fetch(f.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)});
-  try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:f.dataset.p,prix:f.dataset.price}))}catch(x){}
+  try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:qte>1?f.dataset.p+" ×"+qte:f.dataset.p,prix:tot}))}catch(x){}
   location.href="../../merci/"}
  catch(x){b.disabled=false;b.classList.remove("ld");alert("Erreur, réessayez / حاول مرة أخرى")}};
-if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();const b=f.querySelector("button");b.disabled=false;b.classList.remove("ld")}});
+if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
 
 /* ───────── Page « merci » ───────── */
 if($(".mx")){
