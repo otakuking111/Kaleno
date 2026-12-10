@@ -641,3 +641,9 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 .avis .w>.av-w,.avis .w>.av-cta{max-width:clamp(420px,30vw,560px)}
 .av-w summary,.avis .av-cta{font-size:clamp(14.5px,1.05vw,18px);padding-block:clamp(13px,1vw,18px)}
 }
+
+/* ---------- Avantage sans image/GIF : carte texte (créée par admin.py quand aucun média n'est choisi) ---------- */
+.feat.nm{grid-template-columns:1fr;background:#fff;border-radius:28px;padding:clamp(20px,4vw,30px);box-shadow:0 14px 30px -18px rgba(15,30,46,.32)}
+.feat.nm{align-self:flex-start}
+.feat.nm::before{content:"";display:block;width:46px;height:6px;border-radius:99px;background:var(--coral)}
+.feat.nm:nth-child(even)::before{background:var(--lagoon)}

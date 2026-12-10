@@ -191,8 +191,8 @@ def page(p,c):
     trust='<ul class="trust"><li>Paiement à la livraison · <span class="ar" dir="rtl">الدفع عند الاستلام</span></li></ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
     feats="".join(
-        f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{im[(i+1)%len(im)]}" alt="{n}"></div>'
-        f'<div><h2 dir="auto">{e(f["t"])}</h2><p dir="auto">{e(f["d"])}</p></div></article>' for i,f in enumerate(p.get("features",[]))) if im else ""
+        (f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{f["img"]}" alt="{e(f["t"])} — {n}"></div>' if f.get("img") else '<article class="feat nm">')+
+        f'<div><h2 dir="auto">{e(f["t"])}</h2><p dir="auto">{e(f["d"])}</p></div></article>' for f in p.get("features",[]))
     feats=f'<div class="feats">{feats}</div>' if feats else ""
     ld=json.dumps({"@context":"https://schema.org","@type":"Product","name":p["name_fr"],"brand":{"@type":"Brand","name":"Kaleno"},
         "image":[f"{S}/{i}" for i in im if not is_gif(i)] or [f"{S}/{cv}"],"description":desc,
@@ -259,21 +259,36 @@ def rebuild():
     urls=[(S+"/",t)]+[(f'{S}/p/{p["slug"]}/',p.get("updated",t)) for p in P]
     (R/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"  <url>\n    <loc>{l}</loc>\n    <lastmod>{m}</lastmod>\n  </url>\n" for l,m in urls)+"</urlset>\n","utf8")
     (R/"robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {S}/sitemap.xml\n")
+def store(s,i):
+    """data-URL -> fichier assets/products/ (chemin relatif) · chemin déjà publié conservé · sinon None"""
+    m=re.match(r"data:image/(jpeg|png|webp|gif);base64,(.+)$",i or "",re.S) if isinstance(i,str) else None
+    if m:
+        raw=base64.b64decode(m.group(2))
+        if m.group(1)=="gif" and raw[:3]!=b"GIF":return None
+        rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
+        (R/rel).write_bytes(raw);return rel
+    return i if isinstance(i,str) and re.fullmatch(r"assets/products/[\w.\-]+",i) and (R/i).exists() else None
+def clean_assets():
+    """supprime les fichiers de assets/products/ que plus aucun produit n'utilise (GIF lourds inclus)"""
+    try:P=json.loads(PJ.read_text("utf8"))
+    except Exception:return   # products.json illisible : on ne supprime rien
+    used={i for p in P for i in p.get("images",[])+[f.get("img") for f in p.get("features",[])]}
+    for f in (R/"assets"/"products").glob("*"):
+        if f.is_file() and f"assets/products/{f.name}" not in used:f.unlink()
 def save(b):
     P=rj(PJ,[]);old=next((p for p in P if p["slug"]==b.get("slug")),None);s=old["slug"] if old else slug(b["name_fr"])
     while not old and any(p["slug"]==s for p in P):s+="-2"
-    out=[]
-    for i in b["images"]:
-        m=re.match(r"data:image/(jpeg|png|webp|gif);base64,(.+)$",i,re.S)
-        if m:
-            raw=base64.b64decode(m.group(2))
-            if m.group(1)=="gif" and raw[:3]!=b"GIF":continue
-            rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
-            (R/rel).write_bytes(raw);out.append(rel)
-        elif i.startswith("assets/products/"):out.append(i)
-    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":b.get("features",[]),"desc":b.get("desc","").strip(),"category":b.get("category") if b.get("category") in CATS else "gadgets","updated":dt.date.today().isoformat()}
-    if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo obligatoires."}
-    wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);rebuild();return {"ok":True}
+    out=[x for x in (store(s,i) for i in b["images"]) if x]
+    feats=[]
+    for f in b.get("features",[]):
+        t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
+        if not t and not d:continue
+        g={"t":t,"d":d};im=store(s,f.get("img"))
+        if im:g["img"]=im
+        feats.append(g)
+    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"category":b.get("category") if b.get("category") in CATS else "gadgets","updated":dt.date.today().isoformat()}
+    if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
+    wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);clean_assets();rebuild();return {"ok":True,"slug":s}
 def git(*a):
     r=subprocess.run(["git",*a],cwd=R,capture_output=True,text=True);return r.returncode,(r.stdout+r.stderr).strip()
 def publish():
@@ -394,7 +409,7 @@ def api(path,b):
     if path in("gc_stats","gc_test","gc_token"):return gc_api(path if path!="gc_stats" else "gc_stats",b or {})
     if path.startswith("avis_"):return avis_api(path,b)
     if path=="save":return save(b)
-    if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);rebuild();return {"ok":True}
+    if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);clean_assets();rebuild();return {"ok":True}
     if path=="config":
         g=parse_gc(b.get("goatcounter"))
         if g is None:return {"ok":False,"err":"Code GoatCounter invalide (lettres, chiffres et tirets seulement)."}
@@ -409,7 +424,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(s):
         if not s.ok():return s.send(403,"no","text/plain")
         p=s.path.split("?")[0]
-        if p=="/admin":return s.send(200,UI.replace("@@T@@",TOKEN),"text/html;charset=utf-8")
+        if p=="/admin":return s.send(200,(R/"admin_ui.html").read_text("utf8").replace("@@T@@",TOKEN),"text/html;charset=utf-8")
         if p.startswith("/api/"):
             if s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
             return s.send(200,json.dumps(api(p[5:],None)),"application/json")
@@ -420,105 +435,6 @@ class H(BaseHTTPRequestHandler):
     def do_POST(s):
         if not s.ok() or s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
         b=json.loads(s.rfile.read(int(s.headers.get("Content-Length",0))) or "{}");s.send(200,json.dumps(api(s.path[5:],b)),"application/json")
-UI='''<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kaleno Admin</title>
-<style>:root{--deep:#172b3d;--coral:#ff8a5b;--cream:#fff6ea;--lagoon:#21445e;--ink:#0f1e2e}
-body{font:15px system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--cream);color:var(--ink);margin:0}
-header{background:var(--deep);padding:14px 16px}header div{max-width:760px;margin:auto;display:flex;align-items:center;gap:14px}header img{height:30px}header span{color:var(--cream);opacity:.75;font-weight:600}
-main{max-width:760px;margin:auto;padding:16px}.c{background:#fff;border-radius:22px;padding:16px;margin:12px 0}
-input,textarea,select{width:100%;padding:10px 12px;margin:4px 0 10px;border:1px solid #cfdad7;border-radius:12px;font:inherit;box-sizing:border-box;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid var(--coral);border-color:var(--coral)}
-button{background:var(--coral);color:var(--ink);border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.06)}
-.g{background:var(--deep);color:var(--cream)}.r{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #eee}
-.t{position:relative;display:inline-block;margin:3px;cursor:pointer;vertical-align:top}.t img{width:72px;height:72px;object-fit:cover;border-radius:12px;display:block;background:#eef3f2}
-.t em{position:absolute;left:4px;bottom:4px;background:var(--coral);color:var(--ink);font:800 10px/1 system-ui;font-style:normal;padding:3px 5px;border-radius:99px}
-.seg{display:inline-flex;background:#e8f0ee;border-radius:99px;padding:4px;gap:4px;margin:4px 0 8px}.seg button{background:transparent;color:var(--ink);padding:7px 16px}.seg button.on{background:var(--deep);color:#fff}
-.gl{background:var(--cream);border-radius:16px;padding:12px;margin:8px 0 12px}small{color:#456}hr{border:0;border-top:1px solid #e3ebe9;margin:14px 0}
-.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}.tl div{background:var(--cream);border-radius:16px;padding:10px 12px}.tl b{display:block;font-size:24px;line-height:1.1}.tl span{font-size:12px;color:#456}.tl .hi{background:var(--coral)}.tl .hi span{color:var(--ink)}
-.bs{display:flex;align-items:flex-end;gap:2px;height:90px;margin:10px 0 2px}.bs i{flex:1;background:var(--lagoon);border-radius:3px 3px 0 0;min-height:3px;opacity:.85}.bs i:hover{background:var(--coral);opacity:1}
-.ax{display:flex;justify-content:space-between;font-size:11px;color:#456}.lc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}.lc h4{margin:0 0 4px;font-size:13px}
-.lr{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #eef2f1;font-size:13px}.lr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pt2{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.pt2 th,.pt2 td{padding:6px 4px;text-align:right;border-bottom:1px solid #eef2f1}.pt2 th:first-child,.pt2 td:first-child{text-align:left}.pt2 th{font-size:11px;color:#456;font-weight:600}</style>
-<header><div><img src=/assets/logo.svg alt=Kaleno><span>Admin</span></div></header><main><div class=c><b>📊 Statistiques</b> <span class=seg id=SR><button id=sd1 onclick="st(1)">24 h</button><button id=sd7 class=on onclick="st(7)">7 jours</button><button id=sd30 onclick="st(30)">30 jours</button><button id=sd90 onclick="st(90)">90 jours</button></span> <button class=g onclick="st(0,1)">↻</button><div id=ST><p>Chargement…</p></div></div>
-<div class=c><b>Produits</b><div id=L></div></div>
-<div class=c><b>Produit (ajouter / modifier)</b><br><br>Nom FR<input id=nf>الاسم AR<input id=na dir=rtl>Prix DH<input id=pr type=number>Ancien prix (optionnel)<input id=op type=number>Catégorie<select id=ct><option value=gadgets>Gadgets</option><option value=cosmetique>Cosmétique</option><option value=complements>Compléments alimentaires</option><option value=bien-etre>Bien-être</option></select>
-Photos et GIF (la 1ère = principale · clic sur une image = supprimer)<input id=fi type=file accept=image/* multiple><div id=IM></div>
-<div class=gl><b>🎞️ Tu as un GIF ? Colle juste son lien</b><input id=gl placeholder="https://…/mon-gif.gif   (ou le lien d'une page Giphy / Tenor)"><button class=g onclick=ag()>➕ Ajouter ce GIF</button> <small id=gs>Le GIF garde son animation (max 8 Mo).</small></div>
-Recherche automatique<br><span class=seg><button id=m_p class=on onclick="sm('photo')">📷 Photos</button><button id=m_g onclick="sm('gif')">🎞️ GIF</button></span>
-<input id=q placeholder="ex: foldable portable washing machine 12L"><input id=pg placeholder="ou colle le lien d'une page produit (optionnel)"><button class=g id=sb onclick=au()>🔎 Trouver les photos automatiquement</button> <small id=st></small><div id=CD></div>
-Avantages — une ligne chacun : titre | texte<textarea id=ft rows=5></textarea>Description<textarea id=ds rows=3></textarea><button onclick=sv()>Enregistrer</button> <button class=g onclick=rs()>Nouveau</button></div>
-<div class=c><b>Avis clients / آراء الزبائن</b><p><button class=g onclick=al()>↻ Voir les avis en attente</button> <small id=as></small></p><div id=AP></div>
-<hr><small>Avis publiés</small><div id=AV></div><hr><small>Ajouter un avis reçu d'un vrai client (WhatsApp…), avec son accord</small><select id=a_s></select><input id=a_n placeholder="Prénom" dir=auto><textarea id=a_t rows=2 maxlength=400 dir=auto placeholder="Son avis"></textarea><button onclick=aa()>Ajouter</button></div>
-<div class=c><b>Réglages</b><br><br>Site (URL)<input id=c_site>WhatsApp (212...)<input id=c_whatsapp>Google Sheet (URL Apps Script)<input id=c_sheet>Suivi des visiteurs — code GoatCounter <small>(la 1ère partie de https://<b>CODE</b>.goatcounter.com · vide = suivi désactivé)</small><input id=c_goatcounter placeholder="kaleno"><button onclick=cf()>Enregistrer</button><hr>Clé des avis (la même que KEY dans Apps Script)<input id=ak type=password><button class=g onclick=sk()>Enregistrer la clé</button><hr>Token API GoatCounter <small>(Settings → API → nouveau token, permission « Read statistics » · reste sur cet ordinateur, jamais publié)</small><input id=gtk type=password autocomplete=off placeholder="Coller le token"><button class=g onclick=gt()>Enregistrer le token</button> <button class=g onclick=gx()>Tester la connexion</button> <small id=gs2></small><p><small>Mise en route : 1) crée un site gratuit sur goatcounter.com  2) copie son code ci-dessus et clique « Enregistrer »  3) crée le token API et enregistre-le  4) clique « Publier le site » pour activer le suivi. Pour ne pas te compter toi-même : ouvre une fois ton site avec <b>#toggle-goatcounter</b> à la fin de l'adresse.</small></p></div>
-<div class=c><button class=g onclick=pb()>🚀 Publier le site</button><pre id=lg></pre></div></main>
-<script>const T="@@T@@",$=i=>document.getElementById(i);let E=null,M=[],S;
-const api=async(p,b)=>(await fetch("/api/"+p,{method:b?"POST":"GET",headers:{"X-Token":T},body:b?JSON.stringify(b):undefined})).json();
-async function ld(){S=await api("state");$("L").innerHTML=S.products.map(p=>`<div class=r><span>${p.name_fr} — ${p.price} DH</span><span><a href="/p/${p.slug}/" target=_blank>↗</a> <button class=g onclick="ed('${p.slug}')">Modifier</button> <button onclick="dl('${p.slug}')">×</button></span></div>`).join("")||"Aucun produit.";["site","whatsapp","sheet","goatcounter"].forEach(k=>$("c_"+k).value=S.config[k]||"");$("gtk").placeholder=S.hasToken?"•••••• token enregistré (colle un nouveau pour le remplacer)":"Coller le token";
-$("a_s").innerHTML=S.products.map(p=>`<option value="${p.slug}">${p.name_fr}</option>`).join("");
-$("AV").innerHTML=S.avis.map((r,i)=>`<div class=r><span dir=auto><b>${h(r.nom)}</b> : ${h(r.text)}</span><button onclick=ad(${i})>×</button></div>`).join("")||"<p>Aucun.</p>"}
-const h=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
-let PA=[];
-const ap=()=>$("AP").innerHTML=PA.map((r,i)=>`<div class=gl><b>${h(r.nom)}</b> <small>${h(r.slug)} · ${h(r.date)}</small><p dir=auto>${h(r.avis)}</p><button onclick=am(${i},true)>✅ Autoriser / سماح</button> <button class=g onclick=am(${i},false)>✖ Refuser / رفض</button></div>`).join("");
-async function al(){$("as").textContent="...";const r=await api("avis_list",{});PA=r.items||[];ap();$("as").textContent=r.ok?PA.length+" en attente":r.err}
-async function am(i,ok){const r=await api("avis_mod",{...PA[i],ok});if(!r.ok){alert(r.err);return ld()}PA.splice(i,1);ap();ld();$("as").textContent=ok?"✅ Ajouté. Clique « Publier le site ».":"Refusé."}
-async function ad(i){if(confirm("Retirer cet avis ?")){await api("avis_del",{id:S.avis[i].id});ld()}}
-async function aa(){const r=await api("avis_add",{slug:$("a_s").value,nom:$("a_n").value,text:$("a_t").value});if(!r.ok)return alert(r.err);$("a_n").value=$("a_t").value="";ld()}
-async function sk(){await api("avis_key",{key:$("ak").value});$("ak").value="";alert("✅ Clé enregistrée sur cet ordinateur.")}
-const isg=s=>s.startsWith("data:image/gif")||/[.]gif([?]|$)/i.test(s);
-const pt=()=>$("IM").innerHTML=M.map((s,i)=>`<span class=t onclick="M.splice(${i},1);pt()"><img src="${s}">${isg(s)?"<em>GIF</em>":""}</span>`).join("");
-const rd=f=>new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(f)});
-const im=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
-const cv=(i,m)=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c};
-const sz=async f=>cv(await im(typeof f=="string"?f:URL.createObjectURL(f)),1200).toDataURL("image/jpeg",.82);
-$("fi").onchange=async()=>{for(const f of $("fi").files){if(f.type=="image/gif"){if(f.size>8388608){alert("GIF trop lourd (max 8 Mo) : "+f.name);continue}M.push(await rd(f))}else M.push(await sz(f))}$("fi").value="";pt()};
-function rs(){E=null;M=[];["nf","na","pr","op","ft","ds"].forEach(i=>$(i).value="");$("ct").value="gadgets";pt()}
-function ed(s){const p=S.products.find(x=>x.slug==s);E=s;M=[...p.images];$("nf").value=p.name_fr;$("na").value=p.name_ar;$("pr").value=p.price;$("op").value=p.old_price||"";$("ft").value=p.features.map(f=>f.t+" | "+f.d).join("\\n");$("ds").value=p.desc;$("ct").value=p.category||"gadgets";pt();scrollTo(0,300)}
-async function sv(){const f=$("ft").value.split("\\n").filter(x=>x.trim()).map(l=>{const[a,...b]=l.split("|");return{t:a.trim(),d:b.join("|").trim()}});
-const r=await api("save",{slug:E,name_fr:$("nf").value,name_ar:$("na").value,price:+$("pr").value,old_price:+$("op").value||0,category:$("ct").value,images:M,features:f,desc:$("ds").value});alert(r.ok?"✅ Enregistré. Clique « Publier le site ».":r.err);if(r.ok){rs();ld()}}
-async function dl(s){if(confirm("Supprimer ?")){await api("delete",{slug:s});ld()}}
-async function cf(){const r=await api("config",{site:$("c_site").value,whatsapp:$("c_whatsapp").value,sheet:$("c_sheet").value,goatcounter:$("c_goatcounter").value});alert(r.ok?"✅ Enregistré (toutes les pages mises à jour). Clique « Publier le site ».":r.err);if(r.ok)st(0,1)}
-async function gt(){await api("gc_token",{token:$("gtk").value});$("gtk").value="";await ld();$("gs2").textContent="✅ Token enregistré sur cet ordinateur.";st(0,1)}
-async function gx(){const s=$("gs2");s.textContent="Test…";const r=await api("gc_test",{goatcounter:$("c_goatcounter").value,token:$("gtk").value});s.textContent=r.ok?"✅ Connecté · "+r.visitors+" visiteurs ces 7 derniers jours":"❌ "+r.err}
-let SD=7;const fm=n=>Number(n||0).toLocaleString("fr-FR");
-async function st(d,force){if(d)SD=d;[1,7,30,90].forEach(x=>$("sd"+x).className=x==SD?"on":"");const b=$("ST");b.innerHTML="<p>Chargement…</p>";const r=await api("gc_stats",{days:SD,refresh:!!force});
- if(!r.ok){b.innerHTML="<p>❌ "+h(r.err||"Erreur")+"</p>";return}
- if(!r.configured){b.innerHTML="<p>"+(r.hasCode?"Presque fini : colle ton token API GoatCounter dans Réglages (en bas).":"Le suivi n'est pas encore activé. C'est gratuit, sans cookies, et ça prend 3 minutes : voir « Réglages » en bas de la page.")+"</p>";return}
- const lab=x=>r.hourly?new Date(x).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):x,mx=Math.max(1,...r.series.map(x=>x.v)),rate=r.visitors?(r.orders/r.visitors*100).toFixed(1).replace(".",",")+" %":"–",
-  tile=(n,l,c)=>`<div class="${c||""}"><b>${n}</b><span>${l}</span></div>`,lst=(t,a,f)=>`<div><h4>${t}</h4>${a.length?a.map(f).join(""):"<small>Pas encore de données</small>"}</div>`,lr=(n,c)=>`<div class=lr><span title="${h(n)}">${h(n)}</span><b>${fm(c)}</b></div>`;
- b.innerHTML=`<div class=tl>${tile(fm(r.visitors),"Visiteurs")}${tile(fm(r.orders),"Commandes envoyées","hi")}${tile(fm(r.cta),"Clics « Commander »")}${tile(fm(r.wa),"Clics WhatsApp")}${tile(rate,"Commandes / visiteur")}</div>`
-  +`<div class=bs>${r.series.map(x=>`<i title="${lab(x.d)} · ${x.v} visiteurs" style="height:${Math.max(3,Math.round(x.v/mx*100))}%"></i>`).join("")}</div>`+(r.series.length?`<div class=ax><span>${lab(r.series[0].d)}</span><span>${lab(r.series[r.series.length-1].d)}</span></div>`:"")
-  +(r.products.length?`<table class=pt2><tr><th>Produit</th><th>Visiteurs</th><th>Clics Commander</th><th>WhatsApp</th><th>Commandes</th></tr>${r.products.map(p=>`<tr><td>${h(p.name)}</td><td>${fm(p.views)}</td><td>${fm(p.cta)}</td><td>${fm(p.wa)}</td><td><b>${fm(p.orders)}</b></td></tr>`).join("")}</table>`:"")
-  +`<div class=lc>${lst("D\u2019où viennent les visiteurs",r.refs,x=>lr(x.name,x.count))}${lst("Pays",r.countries,x=>lr(x.name,x.count))}${lst("Pages les plus vues",r.pages,x=>lr(x.title||x.path,x.count))}</div>`
-  +`<small>Mis à jour à ${r.fetchedAt} · visiteurs uniques · tes propres visites ne sont pas comptées si tu as utilisé #toggle-goatcounter.</small>`}
-async function pb(){$("lg").textContent="...";const r=await api("publish",{});$("lg").textContent=(r.ok?"✅ Publié\\n":"❌ Erreur\\n")+r.log}
-let CD=[];
-const hs=i=>{const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");x.drawImage(i,0,0,8,8);const d=x.getImageData(0,0,8,8).data,g=[];for(let p=0;p<64;p++)g.push(d[p*4]+d[p*4+1]+d[p*4+2]);const a=g.reduce((s,v)=>s+v)/64;return g.map(v=>v>a?1:0)};
-const cd=()=>$("CD").innerHTML=CD.filter(x=>!x.used).slice(0,24).map(x=>`<span class=t onclick="pk(${CD.indexOf(x)})"><img src="${x.gif?x.src:(x.t||x.src)}" data-t="${x.t||""}" loading=lazy referrerpolicy="no-referrer" title="${x.host}" onerror="if(this.dataset.t&&this.src!=this.dataset.t)this.src=this.dataset.t">${x.gif?"<em>GIF</em>":""}</span>`).join("");
-async function pk(i){const g=await api("grab",{url:CD[i].src,gif:!!CD[i].gif});if(!g.ok)return alert(g.err);M.push(g.gif?g.data:await sz(g.data));CD[i].used=1;pt();cd()}
-let MODE="photo";
-function sm(m){MODE=m;$("m_p").className=m=="photo"?"on":"";$("m_g").className=m=="gif"?"on":"";CD=[];cd();$("st").textContent="";
- $("sb").textContent=m=="gif"?"🔎 Chercher des GIF":"🔎 Trouver les photos automatiquement";
- $("q").placeholder=m=="gif"?"ex: foldable washing machine (on ajoute « gif » tout seul)":"ex: foldable portable washing machine 12L";
- $("pg").placeholder=m=="gif"?"ou colle le lien d'une page qui contient des GIF (optionnel)":"ou colle le lien d'une page produit (optionnel)"}
-async function ag(){const s=$("gs"),u=$("gl").value.trim();if(!u){s.textContent="Colle d'abord le lien du GIF.";return}
- s.textContent="Téléchargement du GIF…";const g=await api("grab",{url:u,gif:true});
- if(!g.ok){s.textContent="❌ "+g.err;return}
- M.push(g.data);pt();$("gl").value="";s.textContent=`✅ GIF ajouté (${(g.size/1048576).toFixed(1)} Mo). Clique « Enregistrer » pour le garder.`}
-$("gl").onkeydown=e=>{if(e.key=="Enter")ag()};
-async function au(){const st=$("st"),u=$("pg").value.trim();
- if(MODE=="gif"){st.textContent="Recherche de GIF…";const r=await api(u?"pageimgs":"images",{q:$("q").value||$("nf").value,url:u,gif:true});
-  if(!r.ok||!r.items.length){CD=[];cd();st.textContent=r.err||"Aucun GIF trouvé. Essaie d'autres mots, ou colle le lien du GIF dans la case du haut.";return}
-  CD=r.items.map(x=>({...x,gif:true}));cd();st.textContent=`✅ ${CD.length} GIF trouvés — clique sur celui que tu veux ajouter.`;return}
- const n=Math.max(2,$("ft").value.split("\\n").filter(x=>x.trim()).length+1)-M.length;
- if(n<=0){st.textContent="Tu as déjà assez de photos.";return}
- st.textContent="Recherche…";const r=await api(u?"pageimgs":"images",{q:$("q").value||$("nf").value,url:u});
- if(!r.ok||!r.items.length){st.textContent=r.err||"Aucun résultat. Essaie un nom en anglais ou colle le lien d'une page produit.";return}
- CD=r.items;let got=0;const hh=await Promise.all(M.map(async s=>hs(await im(s))));
- for(const it of CD){if(got>=n)break;st.textContent=`Téléchargement… ${got}/${n}`;
-  try{const g=await api("grab",{url:it.src});if(!g.ok)continue;const i=await im(g.data);
-   if(Math.min(i.width,i.height)<500||i.width/i.height>1.7||i.height/i.width>1.7)continue;
-   const h=hs(i);if(hh.some(o=>o.filter((v,k)=>v!=h[k]).length<=5))continue;
-   hh.push(h);M.push(cv(i,1200).toDataURL("image/jpeg",.82));got++;it.used=1;pt()}catch(e){}}
- st.textContent=`✅ ${got}/${n} photos ajoutées. Clique sur une photo pour la supprimer, ou choisis-en une autre ci-dessous. Vérifie qu'il n'y a pas de logo ou de numéro d'un autre vendeur.`;cd()}
-ld().then(()=>st(7))</script>'''
 if __name__=="__main__":
     rebuild();print("Admin: http://127.0.0.1:8766/admin   |   Aperçu du site: http://127.0.0.1:8766/")
     ThreadingHTTPServer(("127.0.0.1",8766),H).serve_forever()
