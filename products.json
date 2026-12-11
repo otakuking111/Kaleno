@@ -2,7 +2,7 @@
  {
   "slug": "machine-a-laver-pliable-12-l",
   "name_fr": "Machine à laver pliable 12 L",
-  "name_ar": "غسالة محمولة قابلة للطي 12 لتر",
+  "name_ar": "ماكينة الصابون محمولة قابلة للطي 12 لتر",
   "price": 329,
   "old_price": 649,
   "images": [
@@ -12,14 +12,13 @@
    "assets/products/machine-a-laver-pliable-12-l-8cfa01be59.jpg",
    "assets/products/machine-a-laver-pliable-12-l-1277f5e966.jpg",
    "assets/products/machine-a-laver-pliable-12-l-b80d825849.jpg",
-   "assets/products/machine-a-laver-pliable-12-l-24314642f0.jpg",
-   "assets/products/machine-a-laver-pliable-12-l-0ba86d690a.jpg"
+   "assets/products/machine-a-laver-pliable-12-l-24314642f0.jpg"
   ],
   "features": [
    {
-    "t": "غسيل يدوي ذكي",
-    "d": "عجلات أمامية وخلفية تحاكي حركة الغسيل باليد، فتنظف وتزيل البقع وتدوّر الملابس بلطف.",
-    "img": "assets/products/machine-a-laver-pliable-12-l-9549f958c2.jpg"
+    "t": "غسيل سريع دون تشغيل الغسالة الكبيرة",
+    "d": "لا داعي لتشغيل غسالتك الكبيرة من أجل بضع قطع من الملابس!  توفر عليك الوقت والماء والكهرباء، وتمنحك حلاً مريحاً للغسيل اليومي.",
+    "img": "assets/products/machine-a-laver-pliable-12-l-2d04abcd1a.jpg"
    },
    {
     "t": "مثالية للملابس الصغيرة",
@@ -40,10 +39,15 @@
     "t": "مواد آمنة",
     "d": "مصنوعة من السيليكون وTPE الآمنين غذائياً، مناسبة لملابس الأطفال والأغراض الشخصية، واستهلاكها للكهرباء ضعيف جداً.",
     "img": "assets/products/machine-a-laver-pliable-12-l-b80d825849.jpg"
+   },
+   {
+    "t": "غسيل يدوي ذكي",
+    "d": "عجلات أمامية وخلفية تحاكي حركة الغسيل باليد، فتنظف وتزيل البقع وتدوّر الملابس بلطف.",
+    "img": "assets/products/machine-a-laver-pliable-12-l-8ea2837eff.jpg"
    }
   ],
-  "desc": "غسالة محمولة صغيرة بسعة 12 لتر، قابلة للطي، مثالية لغسل الجوارب والملابس الداخلية وملابس الأطفال والسباحة. مؤقت 10 دقائق ومحرك هادئ، وتتخزن بسهولة تحت السرير. الدفع عند الاستلام.",
-  "updated": "2026-12-11",
-  "category": "gadgets"
+  "desc": "ماكينة الصابون محمولة صغيرة بسعة 12 لتر، قابلة للطي، مثالية لغسل الجوارب والملابس الداخلية وملابس الأطفال والسباحة. مؤقت 10 دقائق ومحرك هادئ، وتتخزن بسهولة تحت السرير. الدفع عند الاستلام.",
+  "category": "gadgets",
+  "updated": "2026-12-11"
  }
 ]
