@@ -1,6 +1,7 @@
 (()=>{
 const $=(s,r=document)=>r.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$$("[data-y]").forEach(e=>e.textContent=new Date().getFullYear());
 const isGif=u=>/\.gif(\?|$)/i.test(u);
 const cover=p=>p.images.find(i=>!isGif(i))||p.images[0];   // la grille garde une image fixe (pas de GIF)
 
@@ -51,20 +52,40 @@ if(grid)(async()=>{
 /* ───────── Page produit : galerie à faire défiler ───────── */
 const gal=$("#gal");
 if(gal){
- const tr=$(".gal-track",gal), sl=[...tr.children], dots=$$(".gal-dots button"), th=$$(".gal-thumbs button"),
-       prev=$(".gal-nav.prev",gal), next=$(".gal-nav.next",gal), cnt=$(".gal-count b",gal);
- let cur=0;
+ const tr=$(".gal-track",gal), sl=[...tr.children], imgs0=sl.map(s=>$("img",s)), dots=$$(".gal-dots button"), th=$$(".gal-thumbs button"),
+       prev=$(".gal-nav.prev",gal), next=$(".gal-nav.next",gal), cnt=$(".gal-count b",gal),
+       RM=matchMedia("(prefers-reduced-motion:reduce)");
+ let cur=0,anim=0;
  const padL=()=>parseFloat(getComputedStyle(tr).paddingLeft)||0;
+ const posOf=i=>sl[i].offsetLeft-padL();
  const mark=i=>{cur=i;
   [dots,th].forEach(g=>g.forEach((b,k)=>b.setAttribute("aria-current",k===i)));
   if(prev)prev.disabled=i===0; if(next)next.disabled=i===sl.length-1; if(cnt)cnt.textContent=i+1; arm();
   const t=th[i]; if(t&&t.offsetParent&&t.parentElement.scrollWidth>t.parentElement.clientWidth)t.parentElement.scrollTo({left:t.offsetLeft-t.parentElement.clientWidth/2+t.clientWidth/2,behavior:"smooth"})};
- const go=i=>{i=Math.max(0,Math.min(sl.length-1,i));tr.scrollTo({left:sl[i].offsetLeft-padL(),behavior:"smooth"})};
+ /* glissement doux (courbe ease-in-out) : le défilement natif reste intact quand le visiteur glisse lui-même */
+ const stopGlide=()=>{if(anim){cancelAnimationFrame(anim);anim=0}tr.classList.remove("gl")};
+ const go=(i,ms)=>{i=Math.max(0,Math.min(sl.length-1,i));const from=tr.scrollLeft,to=posOf(i),d=to-from;
+  if(Math.abs(d)<2)return;
+  if(RM.matches||!window.requestAnimationFrame){tr.scrollTo({left:to});return}
+  stopGlide();tr.classList.add("gl");
+  const dur=ms||Math.min(1000,520+Math.abs(d)/Math.max(1,tr.clientWidth)*110),t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+   tr.scrollLeft=from+d*e;
+   if(k<1)anim=requestAnimationFrame(step);else{anim=0;tr.classList.remove("gl")}};
+  anim=requestAnimationFrame(step)};
+ ["pointerdown","touchstart","wheel"].forEach(ev=>tr.addEventListener(ev,stopGlide,{passive:true}));
+ /* léger effet de profondeur : la photo glisse un peu moins vite que son cadre et s'efface en douceur */
+ const fx=()=>{const w=tr.clientWidth||1,x=tr.scrollLeft,p0=padL();
+  sl.forEach((s,i)=>{const im=imgs0[i];if(!im)return;const p=(s.offsetLeft-p0-x)/w,a=Math.abs(p);
+   if(a>=1.01){if(im.style.transform)im.style.transform=im.style.opacity="";return}
+   im.style.transform=a<.002?"":`translate3d(${(-p*12).toFixed(2)}%,0,0) scale(${(1-a*.07).toFixed(4)})`;
+   im.style.opacity=a<.002?"":(1-a*.35).toFixed(3)})};
  let raf;
  tr.addEventListener("scroll",()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const x=tr.scrollLeft,p=padL();let best=0,d=1e9;
   sl.forEach((s,i)=>{const k=Math.abs(s.offsetLeft-p-x);if(k<d){d=k;best=i}});
   if(x>=tr.scrollWidth-tr.clientWidth-2)best=sl.length-1;
+  if(!RM.matches)fx();
   if(best!==cur)mark(best)})},{passive:true});
  dots.forEach((b,i)=>b.onclick=()=>go(i)); th.forEach((b,i)=>b.onclick=()=>go(i));
  if(prev)prev.onclick=()=>go(cur-1); if(next)next.onclick=()=>go(cur+1);
@@ -72,7 +93,7 @@ if(gal){
  /* défilement automatique très doux (téléphone/tablette) : s'arrête dès que le visiteur touche la galerie,
     se met en pause hors écran / onglet masqué, et reste coupé si « réduire les animations » est activé */
  const AP=3800,small=matchMedia("(max-width:899px)");
- let tm=0,seen=true,stopped=sl.length<2||matchMedia("(prefers-reduced-motion:reduce)").matches;
+ let tm=0,seen=true,stopped=sl.length<2||RM.matches;
  function arm(){clearTimeout(tm);if(stopped||!seen||document.hidden||!small.matches)return;tm=setTimeout(()=>go(cur>=sl.length-1?0:cur+1),AP)}
  const stop=()=>{stopped=true;clearTimeout(tm);gal.classList.remove("auto","paused")};
  if(!stopped){
@@ -81,7 +102,23 @@ if(gal){
   document.addEventListener("visibilitychange",()=>{gal.classList.toggle("paused",document.hidden||!seen);arm()});
   if("IntersectionObserver" in window)new IntersectionObserver(es=>{seen=es[0].isIntersecting;gal.classList.toggle("paused",!seen||document.hidden);arm()},{threshold:.55}).observe(gal);
  }
- mark(0);
+ /* toutes les photos se chargent en arrière-plan dès que la page est prête : pas de case vide pendant le défilement */
+ addEventListener("load",()=>imgs0.forEach(i=>{if(i&&i.loading==="lazy")i.loading="eager"}));
+ /* première vue complète sur téléphone : la photo prend exactement la hauteur qui reste
+    entre l'en-tête / le bandeau et le bouton « Commander » (jamais plus haute que large) */
+ const fitBox=matchMedia("(max-width:639px)");
+ const svh=()=>{try{if(window.CSS&&CSS.supports("height","100svh")){const e=document.createElement("div");e.style.cssText="position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none";document.body.appendChild(e);const h=e.offsetHeight;e.remove();if(h)return h}}catch(x){}return innerHeight};
+ const offIn=(el,root)=>{let y=0;while(el&&el!==root){y+=el.offsetTop;el=el.offsetParent}return y};   // offsetTop cumulé (un parent animé devient offsetParent)
+ const fit=()=>{const pi=$(".pinfo"),cta=$("#cta");
+  if(!fitBox.matches||!pi||!cta){gal.style.removeProperty("--gh");return}
+  const above=($(".top")||{offsetHeight:0}).offsetHeight+($(".dstrip")||{offsetHeight:0}).offsetHeight,
+        ov=-(parseFloat(getComputedStyle(pi).marginTop)||0),
+        need=offIn(cta,pi)+cta.offsetHeight+14-ov,
+        h=Math.round(Math.max(220,Math.min(document.documentElement.clientWidth,svh()-above-need)));
+  gal.style.setProperty("--gh",h+"px")};
+ fit();addEventListener("resize",fit);addEventListener("orientationchange",fit);addEventListener("load",fit);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+ mark(0);fx();
 }
 
 /* ───────── Photos du haut : visionneuse (zoom, glisser, pincer) ───────── */
@@ -129,7 +166,7 @@ const stk=$(".stk"),cta=$("#cta"),ord=$("#order");
 if(stk&&"IntersectionObserver" in window){
  const vus=new Set();   // la barre se cache sur le formulaire et le pied de page
  const io=new IntersectionObserver(es=>{es.forEach(e=>{
-  if(e.target===cta)stk.classList.toggle("show",!e.isIntersecting);
+  if(e.target===cta)stk.classList.toggle("show",!e.isIntersecting&&e.boundingClientRect.top<0);   // la barre n'apparaît qu'une fois le bouton dépassé : la première vue reste dégagée
   else vus[e.isIntersecting?"add":"delete"](e.target)});
   stk.classList.toggle("away",vus.size>0)},{rootMargin:"0px 0px -12% 0px"});
  [cta,$(".order"),$(".ft")].forEach(x=>x&&io.observe(x));
@@ -200,7 +237,50 @@ if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();const b=f.querySe
 if($(".mx")){
  let o={};try{o=JSON.parse(sessionStorage.getItem("kcmd"))||{}}catch(x){}
  if(o.tel){$("#mx-p").textContent=`${o.p} · ${o.prix} DH`;$("#mx-tel").textContent=o.tel;$("#mx-sum").hidden=false}
+ /* horaires de confirmation : 10 h → 19 h (heure du Maroc). Dans la plage : rien de plus à afficher.
+    Avant 10 h : « on vous appelle aujourd'hui après 10 h » · à partir de 19 h : « demain après 10 h » */
+ const HRS={from:10,to:19},late=$("#mx-late");
+ if(late){
+  const mn=(()=>{try{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Casablanca",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()),g=t=>+p.find(x=>x.type===t).value;return(g("hour")%24)*60+g("minute")}
+   catch(x){const d=new Date();return d.getHours()*60+d.getMinutes()}})();
+  const k=mn<HRS.from*60?"today":mn>=HRS.to*60?"tomorrow":"";
+  if(k){
+   $("b",late).textContent=k==="today"?"سيتم الاتصال بك اليوم بعد الساعة 10 صباحاً لتأكيد الطلبية.":"سيتم الاتصال بك غداً بعد الساعة 10 صباحاً لتأكيد الطلبية.";
+   $("small",late).textContent=k==="today"?"Nous vous appellerons aujourd’hui après 10 h pour confirmer votre commande.":"Nous vous appellerons demain après 10 h pour confirmer votre commande.";
+   late.hidden=false}
+ }
 }
+})();
+
+/* ───────── Ambiance visuelle (décor seulement : aucun texte) ───────── */
+(()=>{
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ const $=(s,r=document)=>r.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=(a,b)=>a+Math.random()*(b-a);
+ document.documentElement.classList.add("fx");
+ const io="IntersectionObserver" in window;
+ /* bulles : légères, mises en pause hors écran */
+ const small=matchMedia("(max-width:639px)").matches,N=small?9:14;
+ [".order",".ft",".hf-in",".mx-hero",".hd"].forEach(sel=>{const h=$(sel);if(!h)return;
+  const b=document.createElement("div");b.className="bub";b.setAttribute("aria-hidden","true");
+  for(let k=0;k<N;k++){const i=document.createElement("i");
+   i.style.cssText=`--x:${R(2,96).toFixed(1)}%;--s:${R(8,26).toFixed(0)}px;--d:${R(9,17).toFixed(1)}s;--w:${(-R(0,14)).toFixed(1)}s;--dx:${R(-26,26).toFixed(0)}px`;b.appendChild(i)}
+  h.insertBefore(b,h.firstChild);
+  if(io)new IntersectionObserver(es=>b.classList.toggle("on",es[0].isIntersecting)).observe(h);else b.classList.add("on")});
+ /* mise au point des photos de la liste des avantages */
+ const fe=$$(".feat");
+ if(fe.length){if(io){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("lit");o.unobserve(e.target)}}),{threshold:.3});fe.forEach(f=>o.observe(f))}else fe.forEach(f=>f.classList.add("lit"))}
+ /* progression de lecture (page produit) */
+ if($(".pfold")){const p=document.createElement("div");p.className="sp";p.setAttribute("aria-hidden","true");document.body.appendChild(p);
+  let t=0;const u=()=>{t=0;const m=document.documentElement.scrollHeight-innerHeight;p.style.transform=`scaleX(${m>0?Math.min(1,scrollY/m):0})`};
+  addEventListener("scroll",()=>{if(!t)t=requestAnimationFrame(u)},{passive:true});u()}
+ /* confettis à l'arrivée sur « merci » (une seule fois par commande) */
+ if($(".mx")){let d=false;try{d=sessionStorage.getItem("kcf")==="1";sessionStorage.setItem("kcf","1")}catch(x){}
+  try{if(!d){const C=["#ff8a5b","#fff6ea","#ffc7a8","#4f8fb8","#ff9d76"],n=small?34:56;
+   for(let k=0;k<n;k++){const c=document.createElement("i");c.className="cf";
+    c.style.cssText=`--x:${R(0,100).toFixed(1)}%;--s:${R(5,9).toFixed(0)}px;--c:${C[k%C.length]};--d:${R(2.6,4.4).toFixed(1)}s;--w:${R(0,.9).toFixed(2)}s;--dx:${R(-70,70).toFixed(0)}px;--r:${R(-540,540).toFixed(0)}deg`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),6000)}}}catch(x){}}
+ /* « nouvelle commande » : on réarme les confettis */
+ document.addEventListener("submit",e=>{if(e.target&&e.target.id==="of"){try{sessionStorage.removeItem("kcf")}catch(x){}}},true);
 })();
 
 /* ───────── Meta Pixel (Kaleno) ───────── */
