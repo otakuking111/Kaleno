@@ -212,6 +212,36 @@ if($(".mx")){
 }
 })();
 
+/* ───────── Meta Pixel (Kaleno) ───────── */
+(function(){
+  var PID="2196772417588996";
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
+  s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init',PID);
+  fbq('track','PageView');
+  function t(){try{fbq.apply(null,arguments)}catch(x){}}
+  var f=document.getElementById("of");
+  /* page produit : ViewContent + InitiateCheckout (1er focus dans le formulaire) */
+  if(f){
+    var price=+f.dataset.price||0,name=f.dataset.p||"";
+    t("track","ViewContent",{content_name:name,content_type:"product",value:price,currency:"MAD"});
+    var ic=false;
+    f.addEventListener("focusin",function(){if(ic)return;ic=true;t("track","InitiateCheckout",{content_name:name,content_type:"product",value:price,currency:"MAD"})});
+  }
+  /* page « merci » : commande envoyée -> Purchase (1 seule fois par commande) */
+  if(document.querySelector(".mx")){
+    var o={};try{o=JSON.parse(sessionStorage.getItem("kcmd"))||{}}catch(x){}
+    var done=false;try{done=sessionStorage.getItem("kpx")==="1"}catch(x){}
+    if(o.tel&&!done){
+      t("track","Purchase",{content_name:o.p||"",content_type:"product",value:+o.prix||0,currency:"MAD"});
+      try{sessionStorage.setItem("kpx","1")}catch(x){}
+    }
+  }
+  /* nouvelle commande : on réarme le Purchase */
+  document.addEventListener("submit",function(e){if(e.target&&e.target.id==="of"){try{sessionStorage.removeItem("kpx")}catch(x){}}},true);
+})();
+
 /* ANALYTICS-START: ajouté par admin.py depuis Réglages - ne pas modifier à la main */
 (function(){
   var CODE="kaleno";

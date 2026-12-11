@@ -52,6 +52,7 @@ def sheet(d):
     except Exception as e:return {"ok":False,"err":"Google Sheet (script à jour ?) : "+str(e)[:120]}
 def orders_api(path,b):
     if path=="orders_list":return sheet({"action":"orders"})
+    if path=="order_del":return sheet({"action":"order_del","row":int(b["row"]),"tel":str(b["tel"])})
     return sheet({"action":"order_st","row":int(b["row"]),"tel":str(b["tel"]),"st":str(b["st"])})
 def avis_api(path,b):
     if path=="avis_list":return sheet({"action":"list"})
@@ -437,7 +438,7 @@ def api(path,b):
     if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token()),"hasKey":KF.exists(),"since":(stats_since().strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else "")}
     if path in("gc_stats","gc_test","gc_token"):return gc_api(path if path!="gc_stats" else "gc_stats",b or {})
     if path.startswith("avis_"):return avis_api(path,b)
-    if path in("orders_list","order_st"):return orders_api(path,b or {})
+    if path in("orders_list","order_st","order_del"):return orders_api(path,b or {})
     if path=="stats_reset":return stats_reset(bool((b or {}).get("clear")))
     if path=="save":return save(b)
     if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);clean_assets();rebuild();return {"ok":True}

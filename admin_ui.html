@@ -201,7 +201,7 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
 .od-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 .od-b button{padding:5px 12px;border-radius:99px;background:#eef3f4;font-weight:700;font-size:13px;border:2px solid transparent;transition:.2s}
 .od-b button.on{background:color-mix(in srgb,var(--c) 18%,#fff);border-color:var(--c);color:color-mix(in srgb,var(--c) 70%,#000)}
-.od-d{margin-inline-start:auto;color:var(--mut);font-size:11px;direction:ltr}
+.vol{display:flex;align-items:center;gap:6px;font-size:14px}.vol input{width:90px;padding:0;accent-color:var(--coral)}.od-x{width:30px;height:30px;margin-inline-start:6px}.od-x svg{width:15px;height:15px}.od-d{margin-inline-start:auto;color:var(--mut);font-size:11px;direction:ltr}
 .rs{color:#a23f12}.rs a{font-weight:800}
 </style></head>
 <body>
@@ -269,7 +269,7 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
 <!-- ═════ الطلبات ═════ -->
 <section class="view" id="v-orders">
   <div class="pg-h"><div><h1>الطلبات</h1><p>تظهر هنا كل طلبية تدخل، ويُسمَع صوت تنبيه فور وصولها (ما دامت هذه الصفحة مفتوحة).</p></div>
-    <div class="ord-tools"><select id="snd-sel" aria-label="اختيار الصوت"></select><button class="btn gh sm" id="snd-play" title="تجربة الصوت">▶ تجربة</button><button class="btn gh sm" id="snd"></button><button class="btn dk sm" id="or-ref"><svg class="i"><use href="#i-ref"/></svg>تحديث</button></div></div>
+    <div class="ord-tools"><select id="snd-sel" aria-label="اختيار الصوت"></select><label class="vol" title="مستوى الصوت">🔈<input type="range" id="snd-vol" min="0" max="100" step="5" aria-label="مستوى الصوت"></label><button class="btn gh sm" id="snd-play" title="تجربة الصوت">▶ تجربة</button><button class="btn gh sm" id="snd"></button><button class="btn dk sm" id="or-ref"><svg class="i"><use href="#i-ref"/></svg>تحديث</button></div></div>
   <div class="seg" id="OF"><button data-f="all" class="on">الكل</button><button data-f="Nouveau">جديدة</button><button data-f="Confirmé">مؤكدة</button><button data-f="Livré">سُلّمت</button><button data-f="Annulé">ملغاة</button></div>
   <small id="or-st" style="display:block;margin:8px 2px"></small>
   <div class="ol" id="OL"><div class="sk"></div></div>
@@ -642,39 +642,46 @@ const unlockAudio=()=>{try{const first=!AC;AC=AC||new(window.AudioContext||windo
   if(first)fetch("/order-sound.mp3").then(r=>r.ok?r.arrayBuffer():null).then(x=>x&&AC.decodeAudioData(x)).then(bf=>{if(bf){custBuf=bf;fillSel()}}).catch(()=>{})}catch(e){}};
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,unlockAudio,{passive:true}));
 const audioReady=()=>!!AC&&AC.state=="running";
-/* ───── أصوات التنبيه (مُولَّدة بالكود، بلا ملفات) — اختر ما يعجبك من القائمة ───── */
-const mkOut=()=>{const o=AC.createGain();o.gain.value=.85;o.connect(AC.destination);return o};
-const kaClick=(t,o)=>{const n=AC.createBuffer(1,Math.floor(AC.sampleRate*.09),AC.sampleRate),d=n.getChannelData(0);
-  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
-  const s=AC.createBufferSource();s.buffer=n;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=1700;f.Q.value=.7;const g=AC.createGain();g.gain.value=.9;s.connect(f).connect(g).connect(o);s.start(t);
-  const th=AC.createOscillator(),tg=AC.createGain();th.frequency.setValueAtTime(170,t);th.frequency.exponentialRampToValueAtTime(55,t+.12);
-  tg.gain.setValueAtTime(.55,t);tg.gain.exponentialRampToValueAtTime(.001,t+.14);th.connect(tg).connect(o);th.start(t);th.stop(t+.16)};
-const bellAt=(t,f,amp,o,len=1)=>[[1,1,1.5],[2.76,.55,1],[5.4,.3,.55],[8.93,.16,.32]].forEach(([r,a,dec])=>{dec*=len;
+/* ───── أصوات التنبيه (مُولَّدة بالكود) — ناعمة: نغمات جيبية نقية + مرشّح يقصّ الحدّة + صدى خفيف ───── */
+let sndVol=.8;try{const v=parseFloat(localStorage.getItem("kvol"));if(v>=0&&v<=1)sndVol=v}catch(e){}
+const mkOut=()=>{const m=AC.createGain();m.gain.value=sndVol;
+  const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=4200;lp.Q.value=.5;
+  const cp=AC.createDynamicsCompressor();cp.threshold.value=-18;cp.ratio.value=6;
+  const dl=AC.createDelay(.5);dl.delayTime.value=.17;const fb=AC.createGain();fb.gain.value=.22;const wet=AC.createGain();wet.gain.value=.3;
+  m.connect(lp);m.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(lp);lp.connect(cp).connect(AC.destination);return m};
+/* جرس زجاجي ناعم (توافقيات نقية) */
+const glass=(o,t,f,amp,dec=1.1)=>[[1,1,1],[2,.2,.55],[3,.07,.35],[4.1,.05,.25]].forEach(([r,a,k])=>{
   const s=AC.createOscillator(),g=AC.createGain();s.type="sine";s.frequency.value=f*r;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*a,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+dec);
-  s.connect(g).connect(o);s.start(t);s.stop(t+dec+.05)});
-const coinAt=(t,f,amp,o,dec=.14)=>{const s=AC.createOscillator(),g=AC.createGain();s.type="triangle";s.frequency.value=f;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.003);g.gain.exponentialRampToValueAtTime(.0008,t+dec);
-  s.connect(g).connect(o);s.start(t);s.stop(t+dec+.04)};
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*a,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dec*k);
+  s.connect(g).connect(o);s.start(t);s.stop(t+dec*k+.05)});
+/* قطعة نقود خفيفة */
+const coin=(o,t,f,amp)=>[[1,1,.11],[1.51,.45,.07]].forEach(([r,a,d])=>{
+  const s=AC.createOscillator(),g=AC.createGain();s.type="sine";s.frequency.value=f*r;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*a,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+d);
+  s.connect(g).connect(o);s.start(t);s.stop(t+d+.03)});
+/* « كا » ناعمة: درج الصندوق */
+const drawer=(o,t)=>{const s=AC.createOscillator(),g=AC.createGain();s.frequency.setValueAtTime(130,t);s.frequency.exponentialRampToValueAtTime(58,t+.16);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+.17);s.connect(g).connect(o);s.start(t);s.stop(t+.2)};
 const SOUNDS={
-  caisse:["💰 صندوق نقود كلاسيكي",t=>{const o=mkOut();kaClick(t,o);bellAt(t+.11,2637,.34,o);bellAt(t+.27,3136,.2,o);
-    for(let i=0;i<9;i++)coinAt(t+.42+i*.058+Math.random()*.02,3000+Math.random()*3200,.13*(1-i*.06),o)},2.6],
-  ching:["🔔 كاتشينغ قصير وحاد",t=>{const o=mkOut();kaClick(t,o);bellAt(t+.09,3520,.4,o,1.3);bellAt(t+.13,4699,.18,o,.8);
-    for(let i=0;i<4;i++)coinAt(t+.3+i*.05,4200+Math.random()*2000,.1,o)},2],
-  pieces:["🪙 قطع نقود تتساقط",t=>{const o=mkOut();bellAt(t,1760,.25,o,.5);
-    for(let i=0;i<18;i++)coinAt(t+.05+i*.045+Math.random()*.03,2600+Math.random()*3800,.14*(1-i*.025),o,.12+Math.random()*.08)},2.2],
-  jackpot:["🎰 جاكبوت (نغمة صاعدة)",t=>{const o=mkOut();[0,2,4,5,7,9,11,12].forEach((st,i)=>coinAt(t+i*.065,1568*Math.pow(2,st/12),.2,o,.25));
-    kaClick(t+.62,o);bellAt(t+.7,3136,.36,o,1.5);bellAt(t+.7,4186,.2,o,1.2);for(let i=0;i<8;i++)coinAt(t+.95+i*.05,3000+Math.random()*3500,.1,o)},2.8],
-  dingding:["🛎️ جرس مزدوج (ding-ding)",t=>{const o=mkOut();bellAt(t,1318.5,.4,o,1.2);bellAt(t+.32,1760,.4,o,1.6);bellAt(t+.32,2637,.15,o,1)},2.2]
+  caisse:["💰 كاش ناعم (صندوق نقود)",t=>{const o=mkOut();drawer(o,t);glass(o,t+.1,1976,.3,1.3);glass(o,t+.2,2637,.2,1.1);
+    [0,1,2,3,4].forEach(i=>coin(o,t+.4+i*.07+Math.random()*.02,2300+Math.random()*1300,.1*(1-i*.12)))},2.4],
+  pieces:["🪙 قطع نقود خفيفة",t=>{const o=mkOut();
+    for(let i=0;i<9;i++)coin(o,t+i*.075+Math.random()*.03,2200+Math.random()*1800,.14*(1-i*.07));glass(o,t+.72,1568,.16,.9)},2],
+  chic:["✨ شيك (جرس زجاجي صاعد)",t=>{const o=mkOut();[[0,1046.5],[.14,1318.5],[.28,1568],[.44,2093]].forEach(([d,f],i)=>glass(o,t+d,f,.26+i*.03,i==3?1.6:.9))},2.2],
+  ting:["🔔 تنبيه نظيف (ting)",t=>{const o=mkOut();glass(o,t,1760,.34,1.6);glass(o,t+.01,2637,.1,1.1)},2],
+  sale:["🛍️ عملية بيع (نغمة فرح)",t=>{const o=mkOut();drawer(o,t);[[.1,784],[.22,988],[.34,1175],[.5,1568]].forEach(([d,f],i)=>glass(o,t+d,f,.24,i==3?1.4:.7));
+    [0,1,2].forEach(i=>coin(o,t+.78+i*.07,2600+i*350,.08))},2.6]
 };
-let sndKey="caisse";try{const k=localStorage.getItem("ksound");if(k&&(SOUNDS[k]||k=="custom"))sndKey=k}catch(e){}
+let sndKey="custom";try{const k=localStorage.getItem("ksound");if(k&&(SOUNDS[k]||k=="custom"))sndKey=k}catch(e){}
 function playSound(){
   if(!audioReady())return false;const t0=AC.currentTime+.03;
-  if(sndKey=="custom"&&custBuf){const s=AC.createBufferSource();s.buffer=custBuf;s.connect(AC.destination);s.start(t0);return true}
+  if(sndKey=="custom"&&custBuf){   // مقطع order-sound.mp3 (أول ثانيتين) يُشغَّل مرتين متتاليتين
+    const g=AC.createGain();g.gain.value=Math.min(1,sndVol*1.25);g.connect(AC.destination);
+    [0,custBuf.duration].forEach(d=>{const s=AC.createBufferSource();s.buffer=custBuf;s.connect(g);s.start(t0+d)});return true}
   const [,fn,rep]=SOUNDS[SOUNDS[sndKey]?sndKey:"caisse"];fn(t0);fn(t0+rep);return true}
 const chime=playSound;
 function fillSel(){const s=$("#snd-sel");if(!s)return;
-  s.innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")+(custBuf?'<option value="custom">📁 ملفك الخاص (order-sound.mp3)</option>':"");
+  s.innerHTML=Object.entries(SOUNDS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")+(custBuf?'<option value="custom">🎵 صوتك (order-sound.mp3) — مرتين</option>':"");
   s.value=(sndKey=="custom"&&!custBuf)?"caisse":sndKey}
 function sndBtn(){const b=$("#snd");b.innerHTML=(sndOn?(audioReady()?"🔔 الصوت: مفعّل":"🔔 اضغط لتفعيل الصوت"):"🔕 الصوت: متوقف");b.classList.toggle("warn",sndOn&&!audioReady())}
 $("#snd").addEventListener("click",()=>{
@@ -686,6 +693,9 @@ $("#snd").addEventListener("click",()=>{
   else{sndOn=false;try{localStorage.setItem("ksnd","0")}catch(e){}}
   sndBtn()});
 fillSel();
+$("#snd-vol").value=Math.round(sndVol*100);
+$("#snd-vol").addEventListener("input",e=>{sndVol=e.target.value/100;try{localStorage.setItem("kvol",String(sndVol))}catch(x){}});
+$("#snd-vol").addEventListener("change",()=>{unlockAudio();setTimeout(playSound,100)});
 $("#snd-sel").addEventListener("change",e=>{sndKey=e.target.value;try{localStorage.setItem("ksound",sndKey)}catch(x){}unlockAudio();setTimeout(()=>{if(!playSound())toast("اضغط على زر الصوت أولاً لتفعيله","i")},150)});
 $("#snd-play").addEventListener("click",()=>{unlockAudio();setTimeout(()=>{if(!playSound())toast("اضغط على زر الصوت أولاً لتفعيله","i");sndBtn()},150)});
 const phoneWa=t=>{t=String(t).replace(/\D/g,"");return t.startsWith("0")?"212"+t.slice(1):t};
@@ -716,7 +726,8 @@ async function loadOrders(){
 function rO(quiet){
   sndBtn();const L=$("#OL"),st=$("#or-st");
   if(!S.hasKey&&!OR.length){st.textContent="";return L.innerHTML=`<div class="card empty"><p>لعرض الطلبات هنا: ضع «مفتاح الآراء» في الإعدادات، وحدّث سكربت Google (ملف google-sheet.gs) ثم انشره كإصدار جديد.</p><a class="btn dk" href="#/settings">الذهاب للإعدادات</a></div>`}
-  if(orErr&&!OR.length){st.textContent="";return L.innerHTML=`<div class="card empty"><p>❌ ${h(orErr)}</p><small>تأكد من أنك لصقت النسخة الجديدة من google-sheet.gs في Apps Script ونشرتها (Deploy ← Manage deployments ← New version).</small></div>`}
+  if(orErr&&!OR.length){st.textContent="";const bad=/Cl[ée] incorrecte/i.test(orErr);
+    return L.innerHTML=`<div class="card empty"><p>❌ ${bad?"المفتاح غير متطابق":h(orErr)}</p><small>${bad?"السكربت يعمل وقد وصله الطلب، لكن المفتاح مختلف. ضع نفس الكلمة السرية في مكانين: (1) أول سطر في Apps Script: <b dir=ltr>const KEY=\"كلمتك\";</b> ثم Deploy ← New version. (2) هنا في الأدمن: الإعدادات ← «مفتاح الآراء» ← حفظ المفتاح. إن كان KEY في السكربت فارغاً \"\" فلن يعمل.":"تأكد من أنك لصقت النسخة الجديدة من google-sheet.gs في Apps Script ونشرتها (Deploy ← Manage deployments ← New version)."}</small></div>`}
   const f=OFl=="all"?OR:OR.filter(o=>o.st==OFl);
   $$("#OF button").forEach(b=>{const k=b.dataset.f,n=k=="all"?OR.length:OR.filter(o=>o.st==k).length;b.dataset.n=n;b.classList.toggle("on",k==OFl)});
   st.textContent=orErr?"⚠ تعذّر التحديث الأخير: "+orErr:`${OR.length} طلبية · يتجدد تلقائياً كل 20 ثانية`;
@@ -725,11 +736,17 @@ function rO(quiet){
    <div class="od-p" dir="auto">${h(o.produit)} <b>${h(o.prix)} DH</b></div>
    <div class="od-a" dir="auto">📍 ${h(o.adr)}</div>
    <div class="od-c"><a class="btn pri sm" href="tel:${h(o.tel)}" dir="ltr">📞 ${h(o.tel)}</a><a class="btn gh sm" target="_blank" rel="noopener" href="https://wa.me/${h(wa)}">واتساب</a></div>
-   <div class="od-b">${Object.keys(STL).map(k=>`<button data-r="${o.row}" data-t="${h(o.tel)}" data-s="${k}" class="${o.st==k?"on":""}" style="--c:${STL[k][1]}">${STL[k][0]}</button>`).join("")}<small class="od-d">${h(o.date)}</small></div></article>`}).join(""):`<div class="card empty"><p>${OR.length?"لا توجد طلبات بهذا التصنيف.":"لا توجد طلبات بعد — ستظهر هنا فور وصول أول طلبية."}</p></div>`;
+   <div class="od-b">${Object.keys(STL).map(k=>`<button data-r="${o.row}" data-t="${h(o.tel)}" data-s="${k}" class="${o.st==k?"on":""}" style="--c:${STL[k][1]}">${STL[k][0]}</button>`).join("")}<small class="od-d">${h(o.date)}</small><button class="ib od-x" data-del="${o.row}" data-t="${h(o.tel)}" title="حذف الطلبية">${ic("trash")}</button></div></article>`}).join(""):`<div class="card empty"><p>${OR.length?"لا توجد طلبات بهذا التصنيف.":"لا توجد طلبات بعد — ستظهر هنا فور وصول أول طلبية."}</p></div>`;
   if(!quiet)OR.forEach(o=>delete o._new)}
 $("#OF").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){OFl=b.dataset.f;rO(true)}});
 $("#or-ref").addEventListener("click",async()=>{const b=$("#or-ref");b.disabled=true;await loadOrders();b.disabled=false;toast("تم التحديث")});
-$("#OL").addEventListener("click",async e=>{const b=e.target.closest("[data-s]");if(!b)return;
+$("#OL").addEventListener("click",async e=>{
+  const x=e.target.closest("[data-del]");
+  if(x){const row=+x.dataset.del,o=OR.find(v=>v.row==row);if(!o)return;
+    if(!await ask("حذف هذه الطلبية؟",`${o.nom} — ${o.produit} — ${o.prix} DH. ستُحذف نهائياً من Google Sheet ولا يمكن التراجع.`,"حذف"))return;
+    const r=await api("order_del",{row,tel:x.dataset.t});if(!r.ok)return toast(r.err||"تعذّر الحذف (هل حدّثت السكربت؟)","e");
+    toast("تم حذف الطلبية");await loadOrders();return}
+  const b=e.target.closest("[data-s]");if(!b)return;
   const row=+b.dataset.r,o=OR.find(x=>x.row==row);if(!o||o.st==b.dataset.s)return;const old=o.st;o.st=b.dataset.s;badge();rO(true);
   const r=await api("order_st",{row,tel:b.dataset.t,st:b.dataset.s});
   if(!r.ok){o.st=old;badge();rO(true);toast(r.err||"تعذّر تغيير الحالة","e")}});

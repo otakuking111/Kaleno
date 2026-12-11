@@ -5,7 +5,7 @@ const out=o=>ContentService.createTextOutput(JSON.stringify(o)).setMimeType(Cont
 function doPost(e){
   const ss=SpreadsheetApp.getActiveSpreadsheet(), p=e.parameter;
   /* ── Commandes (admin local) : lecture + changement de statut, protégés par KEY ── */
-  if(p.action=="orders"||p.action=="order_st"){
+  if(p.action=="orders"||p.action=="order_st"||p.action=="order_del"){
     if(!KEY||p.key!==KEY) return out({ok:false,err:"Clé incorrecte"});
     const s0=ss.getSheets()[0], n=s0.getLastRow();
     if(p.action=="orders"){
@@ -17,6 +17,7 @@ function doPost(e){
     const row=parseInt(p.row,10);
     if(!(row>=2&&row<=n)) return out({ok:false,err:"Ligne introuvable"});
     if(String(s0.getRange(row,5).getValue()).replace(/^'/,"")!==String(p.tel||"")) return out({ok:false,err:"Le tableau a changé, actualise la liste"});
+    if(p.action=="order_del"){ s0.deleteRow(row); return out({ok:true}); }
     s0.getRange(row,7).setValue(["Nouveau","Confirmé","Livré","Annulé"].indexOf(p.st)>-1?p.st:"Nouveau");
     return out({ok:true});
   }
