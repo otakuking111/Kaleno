@@ -293,6 +293,7 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
       <label class="fld"><span>الاسم بالعربية</span><input id="na" dir="rtl" placeholder="غسالة محمولة"></label></div>
       <div class="g2"><label class="fld"><span>السعر (DH)<b class="disc" id="disc"></b></span><input id="pr" type="number" inputmode="numeric" dir="ltr" placeholder="329"></label>
       <label class="fld"><span>السعر القديم قبل التخفيض (اختياري)</span><input id="op" type="number" inputmode="numeric" dir="ltr" placeholder="649"></label></div>
+      <label class="fld"><span>رمز المنتج (SKU)</span><input id="sk" dir="ltr" maxlength="40" placeholder="SE3771"></label>
       <div class="fld"><span>التصنيف</span><div class="chips" id="ct"></div></div>
     </div>
 
@@ -484,7 +485,7 @@ function openEdit(slug){
   if(slug!="new"&&!p){toast("المنتج غير موجود","e");location.hash="#/products";return}
   E={slug:p?p.slug:null,ct:p?.category||"gadgets",G:p?[...p.images]:[],F:p?p.features.map(f=>({t:f.t||"",d:f.d||"",img:f.img||""})):[{t:"",d:"",img:""}]};
   $("#ed-t").textContent=p?p.name_fr:"منتج جديد";
-  $("#nf").value=p?.name_fr||"";$("#na").value=p?.name_ar||"";$("#pr").value=p?.price||"";$("#op").value=p?.old_price||"";$("#ds").value=p?.desc||"";
+  $("#nf").value=p?.name_fr||"";$("#na").value=p?.name_ar||"";$("#pr").value=p?.price||"";$("#op").value=p?.old_price||"";$("#sk").value=p?.sku||"";$("#ds").value=p?.desc||"";
   rCT();rG();rF();disc();pv();setDirty(false);$("#sv-st").textContent="Ctrl + S للحفظ السريع";
 }
 function rCT(){$("#ct").innerHTML=CATS.map(([k,e,l])=>`<button type="button" data-k="${k}" class="${E.ct==k?"on":""}">${e} ${l}</button>`).join("")}
@@ -544,7 +545,7 @@ async function save(){
   if(bad.length){bad.forEach(id=>{const el=$("#"+id);el.classList.add("err");el.addEventListener("input",()=>el.classList.remove("err"),{once:true})});$("#"+bad[0]).scrollIntoView({behavior:"smooth",block:"center"});$("#"+bad[0]).focus();return toast("أكمل اسم المنتج وسعره","e")}
   if(!E.G.length){$("#G").scrollIntoView({behavior:"smooth",block:"center"});return toast("أضف صورة واحدة على الأقل إلى الشريط العلوي","e")}
   const btn=$("#save");btn.disabled=true;btn.innerHTML='<span class="spin"></span>جارٍ الحفظ…';
-  const r=await api("save",{slug:E.slug,name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,category:E.ct,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||""})),desc:$("#ds").value});
+  const r=await api("save",{slug:E.slug,name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,sku:$("#sk").value.trim(),category:E.ct,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||""})),desc:$("#ds").value});
   btn.disabled=false;btn.innerHTML=ic("save")+"حفظ";
   if(!r.ok)return toast(r.err||"فشل الحفظ","e");
   setDirty(false);markPub(true);await ld();confetti();toast("تم الحفظ ✔ — انشر الموقع ليراه الزبائن","s",["انشر الآن",publish]);

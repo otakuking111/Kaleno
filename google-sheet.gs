@@ -1,5 +1,7 @@
 // Mets un mot de passe long ICI, uniquement dans l'éditeur Apps Script (ce fichier du site est public).
 const KEY="";
+// En-têtes du 1er onglet : les 7 premières colonnes gardent leur place (l'admin les lit par position). Name, Phone, City, Order ID, SKU, Quantity, Total = colonnes exigées par Shipeh.
+const HEAD=["Date","Produit","Prix","Name","Phone","Address","Statut","City","Order ID","SKU","Quantity","Total"];
 const safe=v=>{v=String(v||"");return /^[=+\-@]/.test(v)?"'"+v:v};
 const out=o=>ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 function doPost(e){
@@ -10,9 +12,9 @@ function doPost(e){
     const s0=ss.getSheets()[0], n=s0.getLastRow();
     if(p.action=="orders"){
       if(n<2) return out({ok:true,items:[]});
-      const from=Math.max(2,n-299), v=s0.getRange(from,1,n-from+1,7).getValues();
+      const from=Math.max(2,n-299), v=s0.getRange(from,1,n-from+1,Math.min(HEAD.length,s0.getMaxColumns())).getValues();
       const fd=d=>d instanceof Date?Utilities.formatDate(d,ss.getSpreadsheetTimeZone(),"dd/MM/yyyy HH:mm:ss"):String(d);
-      return out({ok:true,items:v.map((r,i)=>({row:from+i,date:fd(r[0]),produit:String(r[1]),prix:String(r[2]),nom:String(r[3]),tel:String(r[4]).replace(/^'/,""),adr:String(r[5]),st:String(r[6]||"Nouveau")})).reverse()});
+      return out({ok:true,items:v.map((r,i)=>({row:from+i,date:fd(r[0]),produit:String(r[1]),prix:String(r[2]),nom:String(r[3]),tel:String(r[4]).replace(/^'/,""),adr:[r[5],r[7]].filter(Boolean).join(" — "),st:String(r[6]||"Nouveau")})).reverse()});
     }
     const row=parseInt(p.row,10);
     if(!(row>=2&&row<=n)) return out({ok:false,err:"Ligne introuvable"});
@@ -37,7 +39,10 @@ function doPost(e){
     return out({ok:true});
   }
   const s=ss.getSheets()[0];
-  if(s.getLastRow()==0) s.appendRow(["Date","Produit","Prix","Nom complet","Téléphone","Adresse","Statut"]);
-  s.appendRow([p.date,p.produit,p.prix,safe(p.nom),"'"+p.tel,safe(p.adr),"Nouveau"]);
+  if(s.getMaxColumns()<HEAD.length) s.insertColumnsAfter(s.getMaxColumns(),HEAD.length-s.getMaxColumns());
+  const h=s.getRange(1,1,1,HEAD.length);
+  if(h.getValues()[0].join("|")!==HEAD.join("|")) h.setValues([HEAD]);
+  const id="K"+Utilities.formatDate(new Date(),ss.getSpreadsheetTimeZone(),"yyMMdd")+Math.random().toString(36).slice(2,6).toUpperCase();
+  s.appendRow([p.date,p.produit,p.prix,safe(p.nom),"'"+p.tel,safe(p.adr),"Nouveau",safe(p.ville),id,safe(p.sku),parseInt(p.qte,10)||1,Number(p.prix)||0]);
   return ContentService.createTextOutput("ok");
 }

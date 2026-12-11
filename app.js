@@ -184,7 +184,7 @@ if(f){const unit=+f.dataset.price,qm=$("#qm"),qp=$("#qp"),qv=$("#qv"),qt=$("#qt"
 const send=async()=>{
  const d=new FormData(f),b=f.querySelector("button.btn");
  const tot=f.dataset.price*qte;   // compatible avec l'ancien script Google : « Produit » = nom ×N, « Prix » = total
- d.append("produit",qte>1?f.dataset.p+" ×"+qte:f.dataset.p);d.append("prix",tot);d.append("qte",qte);d.append("prix_unitaire",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
+ d.append("produit",qte>1?f.dataset.p+" ×"+qte:f.dataset.p);d.append("prix",tot);d.append("qte",qte);d.append("sku",f.dataset.sku||"");d.append("prix_unitaire",f.dataset.price);d.append("date",new Date().toLocaleString("fr-MA"));
  b.disabled=true;b.classList.add("ld");
  try{await fetch(f.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)});
   try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:qte>1?f.dataset.p+" ×"+qte:f.dataset.p,prix:tot}))}catch(x){}
