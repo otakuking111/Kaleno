@@ -190,19 +190,10 @@ const send=async()=>{
   try{sessionStorage.setItem("kcmd",JSON.stringify({tel:d.get("tel"),p:qte>1?f.dataset.p+" ×"+qte:f.dataset.p,prix:tot}))}catch(x){}
   location.href="../../merci/"}
  catch(x){b.disabled=false;b.classList.remove("ld");alert("Erreur, réessayez / حاول مرة أخرى")}};
-/* « نحن نتعامل مع الزبائن الجادين فقط » : message affiché APRÈS remplissage du formulaire, avant l'envoi */
-const cf=$("#cf");
+/* Commande directe, sans fenêtre de confirmation */
 if(f)f.onsubmit=e=>{e.preventDefault();
  if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
- if(!cf){send();return}
- let opener=document.activeElement;
- const yes=$("#cf-yes"),no=$("#cf-no"),sum=$("#cf-sum");
- const close=(back=true)=>{cf.hidden=true;document.documentElement.style.overflow="";document.removeEventListener("keydown",key);if(back&&opener&&opener.focus)opener.focus()};
- const key=ev=>{if(ev.key==="Escape")close();
-  else if(ev.key==="Tab"){const a=document.activeElement;if(ev.shiftKey&&a===yes){ev.preventDefault();no.focus()}else if(!ev.shiftKey&&a===no){ev.preventDefault();yes.focus()}}};
- sum.textContent=(qte>1?f.dataset.p+" ×"+qte:f.dataset.p)+" · "+f.dataset.price*qte+" DH";
- yes.onclick=()=>{close(false);send()};no.onclick=()=>close();cf.onclick=ev=>{if(ev.target===cf)close()};
- cf.hidden=false;document.documentElement.style.overflow="hidden";document.addEventListener("keydown",key);yes.focus()};
+ send()};
 if(f)addEventListener("pageshow",e=>{if(e.persisted){f.reset();const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
 
 /* ───────── Page « merci » ───────── */

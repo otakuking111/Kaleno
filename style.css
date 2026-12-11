@@ -789,16 +789,35 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 }
 
 /* ---------- Confirmation avant envoi (« clients sérieux ») ---------- */
-.cf{position:fixed;inset:0;z-index:70;display:grid;align-items:end;justify-items:center;padding:0;background:rgba(10,20,31,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);overscroll-behavior:contain}
-.cf[hidden]{display:none}
-.cf-card{width:100%;max-width:460px;max-height:100%;overflow:auto;padding:26px var(--pad) calc(18px + var(--safe));border-radius:30px 30px 0 0;background:var(--cream);color:var(--ink);text-align:center;display:grid;gap:10px;justify-items:center}
-.cf-card>svg{width:56px;height:56px;padding:13px;border-radius:50%;background:var(--coral);fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 0 0 7px rgba(255,138,92,.22)}
-.cf-card h2{margin-top:4px;font:800 21px/1.4 var(--fa);color:var(--deep)}
-.cf-ar{font:700 16px/1.85 var(--fa)}
-.cf-ar.cf-ok{font-weight:600;font-size:14.5px;color:var(--lagoon)}
-.cf-fr{font:500 12px/1.55 var(--f);color:var(--lagoon);opacity:.9}
-.cf-sum{width:100%;padding:9px 12px;border-radius:14px;background:var(--white);box-shadow:inset 0 0 0 1px rgba(15,30,46,.08);font:700 13.5px/1.4 var(--f);color:var(--deep)}
-.cf .btn{width:100%;height:54px;padding:0 14px;margin-top:4px;font-size:clamp(14.5px,4.1vw,16.5px);box-shadow:0 16px 26px -16px rgba(207,74,28,.85)}
-.cf-no{padding:10px 18px;border:0;background:none;color:var(--lagoon);font:600 14px/1.3 var(--f);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-@media(min-width:600px){.cf{align-items:center;padding:24px}.cf-card{border-radius:30px;padding:32px 32px 22px}}
-@media(prefers-reduced-motion:no-preference){.cf:not([hidden]){animation:fade .2s ease-out}.cf:not([hidden]) .cf-card{animation:up .3s cubic-bezier(.2,.8,.2,1)}}
+
+/* ───────── Bandeau livraison 24–48 h ───────── */
+.dlv{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:14px 0 2px;padding:14px 16px 32px 14px;border-radius:22px;background:linear-gradient(135deg,var(--deep) 0%,var(--lagoon) 100%);color:var(--cream);text-align:center;box-shadow:0 18px 30px -20px rgba(15,30,46,.85),inset 0 0 0 1.5px rgba(255,138,92,.6)}
+.dlv::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;right:-50px;top:-80px;background:radial-gradient(circle,rgba(255,138,92,.32),transparent 68%);pointer-events:none}
+.dlv-n{position:relative;flex:none;display:grid;place-items:center;align-content:center;width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,var(--coral-hi),var(--coral) 60%,#ff7442);color:var(--ink);box-shadow:0 0 0 5px rgba(255,138,92,.2)}
+.dlv-n b{font:800 17px/1 var(--f);letter-spacing:-.02em}
+.dlv-n small{font:800 10px/1 var(--f);letter-spacing:.2em;margin:3px -.2em 0 0;opacity:.85}
+.dlv-t{position:relative;flex:1;min-width:0;display:grid;gap:2px}
+.dlv-t b{font:800 clamp(15px,4.3vw,19px)/1.5 var(--fa);color:var(--cream);text-wrap:balance}
+.dlv-t small{font:600 clamp(10.5px,2.9vw,12px)/1.3 var(--f);color:var(--coral);letter-spacing:.02em}
+.dlv-road{position:absolute;left:14px;right:14px;bottom:8px;height:2px;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(255,138,92,.8) 0 9px,transparent 9px 17px)}
+.dlv-tr{position:absolute;bottom:2px;left:calc(100% - 22px);display:block;width:22px;height:22px;color:var(--coral)}
+.dlv-tr svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;background:var(--deep);border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+  .dlv-n{animation:ring 2.6s ease-out infinite}
+  .dlv-road{animation:dlvdash .7s linear infinite;background-size:17px 2px}
+  .dlv-tr{animation:dlvgo 4.2s cubic-bezier(.45,.05,.4,1) infinite}
+  .dlv-tr svg{animation:ride .5s ease-in-out infinite}
+  .dlv-t b{background:linear-gradient(100deg,var(--cream) 40%,#fff 50%,var(--cream) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:dlvshine 4.5s 1s ease-in-out infinite}
+}
+@keyframes dlvdash{to{background-position:-17px 0}}
+@keyframes dlvgo{0%{left:-26px;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% + 4px);opacity:0}}
+@keyframes dlvshine{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
+/* dans le formulaire : même promesse, la case « livraison » existante est enrichie */
+.fm-free.dlv-f{padding:9px 14px;gap:12px;border-style:solid;background:rgba(255,138,92,.12)}
+.fm-free.dlv-f svg{width:26px;height:26px}
+.fm-free.dlv-f span{display:grid;gap:1px;min-width:0;text-align:start}
+.fm-free.dlv-f span b{margin:0;font:800 clamp(13.5px,3.8vw,15.5px)/1.45 var(--fa);color:var(--cream)}
+.fm-free.dlv-f span small{font:600 11px/1.3 var(--f);color:var(--coral)}
+@media(prefers-reduced-motion:no-preference){.fm-free.dlv-f svg{animation:ride .6s ease-in-out infinite}}
+@media(min-width:900px){.dlv{padding:16px 20px 26px 16px}.dlv-n{width:76px;height:76px}.dlv-n b{font-size:19px}}
+@media(max-width:350px){.dlv{gap:10px;padding-left:10px}.dlv-n{width:56px;height:56px}.dlv-n b{font-size:14.5px}}

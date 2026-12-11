@@ -209,6 +209,7 @@ def page(p,c):
     count=f'<span class="gal-count" aria-hidden="true"><b>1</b>/{len(im)}</span>' if many else ""
     gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{count}{dots}{thumbs}</div>'
     chip=lambda ic,ar,fr:f'<li>{ic}<span><b dir="rtl">{ar}</b><small>{fr}</small></span></li>'
+    dlv='<div class="dlv" dir="ltr" role="note"><span class="dlv-n" aria-hidden="true"><b>24–48</b><small>H</small></span><span class="dlv-t"><b dir="rtl">التوصيل سريع بين 24 و 48 ساعة</b><small>Livraison rapide · 24 h – 48 h</small></span><span class="dlv-road" aria-hidden="true"><span class="dlv-tr">'+TRUCK+'</span></span></div>'
     chips='<ul class="tchips">'+chip(CASH,"الدفع عند الاستلام","Paiement à la livraison")+chip(TRUCK,"التوصيل مجاني","Livraison gratuite")+chip(SHIELD,"افحص قبل أن تدفع","Vérifiez avant de payer")+'</ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
     oldpp=f'<span class="pp-o"><s>{old} DH</s><em class="off">-{off}%</em></span>' if off else ""
@@ -234,6 +235,7 @@ def page(p,c):
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
 <div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>
+{dlv}
 {chips}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w"><p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
@@ -241,7 +243,7 @@ def page(p,c):
 <form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}" data-sku="{e(p.get("sku",""))}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
 <div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
 <div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
-<p class="fm-free">{TRUCK}<span>Livraison gratuite</span><b dir="rtl">التوصيل مجاني</b></p>
+<p class="fm-free dlv-f">{TRUCK}<span><b dir="rtl">توصيل مجاني وسريع بين 24 و 48 ساعة</b><small>Livraison gratuite · 24 h – 48 h</small></span></p>
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
 <input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
 <input name="ville" autocomplete="address-level2" placeholder="اكتب مدينتك / Votre ville" aria-label="المدينة / Ville" required>
@@ -251,19 +253,12 @@ def page(p,c):
 </main>
 <footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
-<div class="cf" id="cf" hidden role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="cf-card">{SHIELD}<h2 id="cf-t" dir="rtl">تأكيد الطلب</h2>
-<p class="cf-ar" dir="rtl">نحن نتعامل مع الزبائن الجادين فقط. إذا لم تكن متأكداً من أنك ستستلم الطلبية، فنرجو منك التراجع الآن.</p>
-<p class="cf-ar cf-ok" dir="rtl">الدفع عند الاستلام، ويمكنك فحص المنتج قبل أن تدفع.</p>
-<p class="cf-fr">Nous travaillons uniquement avec des clients sérieux. Si vous n’êtes pas sûr de récupérer la commande, merci de revenir en arrière.</p>
-<p class="cf-sum" id="cf-sum"></p>
-<button type="button" class="btn" id="cf-yes"><span dir="rtl">نعم، سأستلم طلبيتي</span> / Oui, je confirme</button>
-<button type="button" class="cf-no" id="cf-no"><span dir="rtl">تراجع</span> · Annuler</button></div></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
 def merci(c):
     e=html.escape;V=ver()
     steps="".join(f'<li><div><h2>{t}</h2><p>{d}</p><small dir="ltr">{fr}</small></div></li>' for t,d,fr in(
       ("سنتصل بك لتأكيد الطلبية","سيتم التواصل معك على الرقم الذي أدخلته، فأبقِ هاتفك قريباً منك.","Nous vous contactons pour confirmer votre commande."),
-      ("استلم طلبيتك","بعد التأكيد نرسلها إليك بتوصيل مجاني. المرجو أن تكون متواجداً لاستلامها.","Après confirmation, livraison gratuite : merci de la réceptionner."),
+      ("استلم طلبيتك","بعد التأكيد نرسلها إليك بتوصيل مجاني وسريع خلال 24 إلى 48 ساعة. المرجو أن تكون متواجداً لاستلامها.","Après confirmation, livraison gratuite sous 24–48 h : merci de la réceptionner."),
       ("افحصها ثم ادفع","يمكنك فحص المنتج قبل أن تدفع، والدفع يكون عند الاستلام.","Vérifiez le produit avant de payer à la livraison.")))
     return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Merci — Kaleno</title><meta name="theme-color" content="#172b3d"><link rel="icon" href="../assets/icon.png">
