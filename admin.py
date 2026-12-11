@@ -50,6 +50,9 @@ def sheet(d):
     try:
         with urllib.request.urlopen(urllib.request.Request(u,data=urllib.parse.urlencode(dict(d,key=k)).encode()),timeout=25) as r:return json.loads(r.read())
     except Exception as e:return {"ok":False,"err":"Google Sheet (script à jour ?) : "+str(e)[:120]}
+def orders_api(path,b):
+    if path=="orders_list":return sheet({"action":"orders"})
+    return sheet({"action":"order_st","row":int(b["row"]),"tel":str(b["tel"]),"st":str(b["st"])})
 def avis_api(path,b):
     if path=="avis_list":return sheet({"action":"list"})
     if path=="avis_key":KF.write_text(b["key"].strip(),"utf8");return {"ok":True}
@@ -117,9 +120,22 @@ def gc_get(code,token,path,**params):
         if e.code==429:raise GCError("GoatCounter est occupé. Réessaie dans un instant.")
         raise GCError(f"Erreur GoatCounter {e.code}.")
     except (OSError,ValueError):raise GCError("Impossible de joindre GoatCounter. Vérifie ta connexion internet.")
+SF=Path.home()/".kaleno-stats-since"   # « remise à zéro » des statistiques : local, jamais publié
+def stats_since():
+    try:return dt.datetime.strptime(SF.read_text("utf8").strip(),"%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    except Exception:return None
+def stats_reset(clear=False):
+    if clear:
+        if SF.exists():SF.unlink()
+        _gc_cache.clear();return {"ok":True,"since":""}
+    # GoatCounter compte par heure : on repart de l'heure pleine suivante (les chiffres affichés tombent donc à zéro tout de suite)
+    t=(dt.datetime.now(dt.timezone.utc).replace(minute=0,second=0,microsecond=0)+dt.timedelta(hours=1))
+    SF.write_text(t.strftime("%Y-%m-%dT%H:%M:%SZ"),"utf8");_gc_cache.clear();return {"ok":True,"since":t.strftime("%Y-%m-%dT%H:%M:%SZ")}
 def gc_range(days):
     end=dt.datetime.now(dt.timezone.utc).replace(minute=0,second=0,microsecond=0)+dt.timedelta(hours=1);f="%Y-%m-%dT%H:%M:%SZ"
-    return (end-dt.timedelta(days=days)).strftime(f),end.strftime(f)
+    a=end-dt.timedelta(days=days);sn=stats_since()
+    if sn and sn>a:a=min(sn,end)
+    return a.strftime(f),end.strftime(f)
 def gc_stats(code,token,days):
     start,end=gc_range(days)
     def get(path,**kw):
@@ -150,7 +166,7 @@ def gc_stats(code,token,days):
     plist.sort(key=lambda r:(-r["orders"],-r["views"]))
     return {"days":days,"hourly":days==1,"visitors":vis,"orders":tot["commande"],"cta":tot["cta"],"wa":tot["whatsapp"],"series":series,
             "pages":sorted(pages,key=lambda p:-p["count"])[:8],"refs":names(refs),"countries":names(locs),"products":plist[:10],
-            "fetchedAt":dt.datetime.now().strftime("%H:%M")}
+            "fetchedAt":dt.datetime.now().strftime("%H:%M"),"since":(stats_since() or dt.datetime(2000,1,1)).strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else ""}
 _gc_cache={}
 def gc_api(path,b):
     c=rj(CF,{})
@@ -418,9 +434,11 @@ def web(path,b):
         return grab(b["url"],gif)
     except Exception as e:return {"ok":False,"err":"Erreur : "+str(e)[:160]}
 def api(path,b):
-    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token())}
+    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token()),"hasKey":KF.exists(),"since":(stats_since().strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else "")}
     if path in("gc_stats","gc_test","gc_token"):return gc_api(path if path!="gc_stats" else "gc_stats",b or {})
     if path.startswith("avis_"):return avis_api(path,b)
+    if path in("orders_list","order_st"):return orders_api(path,b or {})
+    if path=="stats_reset":return stats_reset(bool((b or {}).get("clear")))
     if path=="save":return save(b)
     if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);clean_assets();rebuild();return {"ok":True}
     if path=="config":
@@ -442,8 +460,8 @@ class H(BaseHTTPRequestHandler):
             if s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
             return s.send(200,json.dumps(api(p[5:],None)),"application/json")
         f=(R/(p.lstrip("/") or "index.html"));f=f/"index.html" if f.is_dir() else f
-        if f.resolve().is_relative_to(R) and f.suffix in(".html",".css",".js",".json",".png",".jpg",".webp",".gif",".svg",".woff2",".xml") and f.exists():
-            return s.send(200,f.read_bytes(),{"html":"text/html;charset=utf-8","css":"text/css","js":"text/javascript","json":"application/json","xml":"text/xml","svg":"image/svg+xml","jpg":"image/jpeg","woff2":"font/woff2"}.get(f.suffix[1:],"image/"+f.suffix[1:]))
+        if f.resolve().is_relative_to(R) and f.suffix in(".html",".css",".js",".json",".png",".jpg",".webp",".gif",".svg",".woff2",".xml",".mp3",".wav") and f.exists():
+            return s.send(200,f.read_bytes(),{"html":"text/html;charset=utf-8","css":"text/css","js":"text/javascript","json":"application/json","xml":"text/xml","svg":"image/svg+xml","jpg":"image/jpeg","woff2":"font/woff2","mp3":"audio/mpeg","wav":"audio/wav"}.get(f.suffix[1:],"image/"+f.suffix[1:]))
         s.send(404,"404","text/plain")
     def do_POST(s):
         if not s.ok() or s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")

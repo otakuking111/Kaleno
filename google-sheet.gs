@@ -4,6 +4,22 @@ const safe=v=>{v=String(v||"");return /^[=+\-@]/.test(v)?"'"+v:v};
 const out=o=>ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 function doPost(e){
   const ss=SpreadsheetApp.getActiveSpreadsheet(), p=e.parameter;
+  /* ── Commandes (admin local) : lecture + changement de statut, protégés par KEY ── */
+  if(p.action=="orders"||p.action=="order_st"){
+    if(!KEY||p.key!==KEY) return out({ok:false,err:"Clé incorrecte"});
+    const s0=ss.getSheets()[0], n=s0.getLastRow();
+    if(p.action=="orders"){
+      if(n<2) return out({ok:true,items:[]});
+      const from=Math.max(2,n-299), v=s0.getRange(from,1,n-from+1,7).getValues();
+      const fd=d=>d instanceof Date?Utilities.formatDate(d,ss.getSpreadsheetTimeZone(),"dd/MM/yyyy HH:mm:ss"):String(d);
+      return out({ok:true,items:v.map((r,i)=>({row:from+i,date:fd(r[0]),produit:String(r[1]),prix:String(r[2]),nom:String(r[3]),tel:String(r[4]).replace(/^'/,""),adr:String(r[5]),st:String(r[6]||"Nouveau")})).reverse()});
+    }
+    const row=parseInt(p.row,10);
+    if(!(row>=2&&row<=n)) return out({ok:false,err:"Ligne introuvable"});
+    if(String(s0.getRange(row,5).getValue()).replace(/^'/,"")!==String(p.tel||"")) return out({ok:false,err:"Le tableau a changé, actualise la liste"});
+    s0.getRange(row,7).setValue(["Nouveau","Confirmé","Livré","Annulé"].indexOf(p.st)>-1?p.st:"Nouveau");
+    return out({ok:true});
+  }
   if(p.type=="avis"||p.action){
     const a=ss.getSheetByName("Avis")||ss.insertSheet("Avis",ss.getSheets().length);
     if(a.getLastRow()==0) a.appendRow(["ID","Date","Produit","Nom","Avis","Statut"]);
