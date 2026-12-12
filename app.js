@@ -289,7 +289,7 @@ const run=async o=>{
  b.disabled=true;b.classList.add("ld");if(ff)ff.hidden=true;
  const ok=await attempt(o);busy=false;
  if(ok){cur=null;
-  try{sessionStorage.setItem("kcmd",JSON.stringify({tel:o.data.tel,p:o.name,prix:o.tot}))}catch(x){}
+  try{sessionStorage.setItem("kcmd",JSON.stringify({tel:o.data.tel,p:o.name,prix:o.tot,id:o.id,s:(location.pathname.match(/\/p\/([^\/]+)/)||[])[1]||""}))}catch(x){}
   location.href="../../merci/";return}
  b.disabled=false;b.classList.remove("ld");
  if(ff&&ffwa&&ffr)failShow(o);else alert("Erreur, réessayez / حاول مرة أخرى")};
@@ -313,6 +313,15 @@ addEventListener("online",flush);
 if($(".mx")){
  let o={};try{o=JSON.parse(sessionStorage.getItem("kcmd"))||{}}catch(x){}
  if(o.tel){$("#mx-p").textContent=`${o.p} · ${o.prix} DH`;$("#mx-tel").textContent=o.tel;$("#mx-sum").hidden=false}
+ if(o.id&&$("#mx-id")){$("#mx-id").textContent=o.id;$("#mx-idw").hidden=false;$("#mx-sum").hidden=false}   // numéro de commande (à citer si on nous écrit)
+ /* autres produits de la boutique (le produit qui vient d'être commandé est exclu) */
+ const mm=$("#mx-more");
+ if(mm)(async()=>{try{
+  const L=(await(await fetch("../products.json",{cache:"no-cache"})).json()).filter(p=>p.slug!==o.s&&p.images&&p.images.length).slice(0,4);
+  if(!L.length)return;
+  $("#mx-grid").innerHTML=L.map((p,i)=>{const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
+   return `<a class="card" style="--i:${i}" href="../p/${esc(p.slug)}/"><div class="card-img"><img src="../${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${off?'<span class="badge">PROMO</span>':""}</div><div class="card-b"><h3>${esc(p.name_fr)}</h3><p class="ar" dir="rtl">${esc(p.name_ar)}</p><div class="price"><b>${esc(p.price)} DH</b>${off?`<s>${esc(p.old_price)} DH</s>`:""}</div></div></a>`}).join("");
+  mm.hidden=false}catch(x){}})();
  /* horaires de confirmation : 10 h → 19 h (heure du Maroc). Dans la plage : rien de plus à afficher.
     Avant 10 h : « on vous appelle aujourd'hui après 10 h » · à partir de 19 h : « demain après 10 h » */
  const HRS={from:10,to:19},late=$("#mx-late");

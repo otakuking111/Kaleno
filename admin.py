@@ -16,6 +16,11 @@ def slug(s):
 WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.16-.48-.29z"/></svg>'
 TRUCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>'
 CATS=("gadgets","cosmetique","complements","bien-etre")
+TPLS=(1,2,3,4,5,6)   # modèles de page produit : 3 = design d'origine (par défaut) ; 1,2,4,5,6 = tpl.css
+def tpl_of(v):
+    try:v=int(v)
+    except Exception:return 3
+    return v if v in TPLS else 3
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
 CASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM6.500 10v.01M17.500 14v.01"/></svg>'
 SHIELD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>'
@@ -141,6 +146,8 @@ def apply_tracking(c):
     src=src.rstrip()+"\n";code=parse_gc(c.get("goatcounter")) or ""
     if code:src+="\n"+A_START+"\n"+ANALYTICS_JS.replace("@@CODE@@",json.dumps(code))+"\n"+A_END+"\n"
     if src!=f.read_text("utf8"):f.write_text(src,"utf8")
+def tplver():
+    f=R/"tpl.css";return hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else "0"
 def ver():return hashlib.md5((R/"style.css").read_bytes()+(R/"app.js").read_bytes()).hexdigest()[:8]
 def bump_index():
     """index.html est statique : on met à jour ses numéros de version (style.css / app.js) pour vider le cache"""
@@ -242,7 +249,8 @@ def page(p,c):
     wa=c["whatsapp"];wad=re.sub(r"\D","",wa);price=p["price"];old=p.get("old_price") or 0
     off=round((1-price/old)*100) if old and old>price else 0
     cv=cover(im);desc=p.get("desc","");tel="+"+re.sub(r"\D","",wa);show=fmt_phone(wa)
-    V=ver()
+    V=ver();tn=tpl_of(p.get("tpl",3))
+    tplcss=f'<link rel="stylesheet" href="{u}tpl.css?v={tplver()}">' if tn!=3 else "";tplcls=f" tpl tpl-{tn}" if tn!=3 else ""
     badge='<span class="badge">PROMO</span>' if off else ""
     GS="(max-width:899px) 100vw,(max-width:1400px) 45vw,640px"   # largeur réelle de la photo : le navigateur choisit 800 px ou l'original
     FS="(max-width:639px) calc(100vw - 48px),380px"
@@ -304,7 +312,7 @@ def page(p,c):
 <link rel="icon" href="{u}assets/icon.png"><link rel="apple-touch-icon" href="{u}assets/icon.png">{preload}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="{u}style.css?v={V}">
-<script type="application/ld+json">{ld}</script></head><body class="has-stk">
+{tplcss}<script type="application/ld+json">{ld}</script></head><body class="has-stk{tplcls}">
 <header class="top"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
 {dstrip}
 <main>
@@ -342,9 +350,10 @@ def merci(c):
 <header class="top"><div class="top-in"><a href="../" aria-label="Kaleno"><img src="../assets/logo.svg" alt="Kaleno" width="102" height="30"></a></div></header>
 <main><section class="mx-hero"><svg class="mx-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
 <h1 id="mx-h" dir="rtl">شكراً لك! توصلنا بطلبك</h1><p id="mx-s">Merci ! Votre commande est bien reçue.</p>
-<p class="mx-sum" id="mx-sum" hidden><span id="mx-p"></span><span dir="rtl">رقم هاتفك: <b dir="ltr" id="mx-tel"></b></span></p>
+<p class="mx-sum" id="mx-sum" hidden><span id="mx-p"></span><span dir="rtl">رقم هاتفك: <b dir="ltr" id="mx-tel"></b></span><span dir="rtl" id="mx-idw" hidden>رقم طلبك: <b dir="ltr" id="mx-id"></b></span></p>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <div class="mx"><div class="mx-late" id="mx-late" role="status" hidden>{MOON}<div><b></b><small></small></div></div><ol dir="rtl">{steps}</ol>
+<section class="mx-more" id="mx-more" aria-label="Autres produits" hidden><h2><span dir="rtl">قد يعجبك أيضاً</span> <span>Vous aimerez aussi</span></h2><div class="grid" id="mx-grid"></div></section>
 <a class="btn" href="../">العودة إلى المتجر / Boutique</a>
 <p class="fm-help mx-help"><span dir="rtl">عندك استفسار؟</span><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></div>
 <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></main>
@@ -394,25 +403,50 @@ def save(b):
         g={"t":t,"d":d};im=store(s,f.get("img"))
         if im:g["img"]=im
         feats.append(g)
-    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in CATS else "gadgets","updated":dt.date.today().isoformat()}
+    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in CATS else "gadgets","tpl":tpl_of(b.get("tpl",old.get("tpl",3) if old else 3)),"updated":dt.date.today().isoformat()}
     if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
     wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);clean_assets();rebuild();return {"ok":True,"slug":s}
-def git(*a,t=300):
-    try:r=subprocess.run(["git",*a],cwd=R,capture_output=True,text=True,timeout=t)
-    except subprocess.TimeoutExpired:return 1,"git: delai depasse ("+str(t)+" s)"
-    return r.returncode,(r.stdout+r.stderr).strip()
-# Le 408 de GitHub = l'envoi est trop lent / la connexion decroche. HTTP/1.1 + gros buffer + reessais.
-PUSH_CFG=["-c","http.version=HTTP/1.1","-c","http.postBuffer=524288000","-c","http.lowSpeedLimit=1000","-c","http.lowSpeedTime=90"]
+DRAFTS={}
+def pstore(i):
+    """aperçu : data-URL -> assets/products/_preview/ (dossier ignoré par git) · chemin déjà publié conservé · sinon None"""
+    m=re.match(r"data:image/(jpeg|png|webp|gif);base64,(.+)$",i or "",re.S) if isinstance(i,str) else None
+    if m:
+        raw=base64.b64decode(m.group(2));ext="jpg" if m.group(1)=="jpeg" else m.group(1)
+        if ext=="gif" and raw[:3]!=b"GIF":return None
+        d=R/"assets"/"products"/"_preview";d.mkdir(parents=True,exist_ok=True)
+        rel=f"assets/products/_preview/{hashlib.sha1(raw).hexdigest()[:12]}.{ext}";(R/rel).write_bytes(raw);return rel
+    return i if isinstance(i,str) and re.fullmatch(r"assets/products/[\w.\-/]+",i) and (R/i).exists() else None
+def draft(b):
+    """garde en mémoire le produit en cours de saisie (rien n'est enregistré) pour l'aperçu des modèles"""
+    out=[x for x in (pstore(i) for i in b.get("images",[])) if x] or ["assets/cover.png"]
+    feats=[]
+    for f in b.get("features",[]):
+        t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
+        if not t and not d:continue
+        g={"t":t,"d":d};im=pstore(f.get("img"))
+        if im:g["img"]=im
+        feats.append(g)
+    try:price=float(b.get("price") or 0) or 199;price=int(price) if price==int(price) else price
+    except Exception:price=199
+    try:old=float(b.get("old_price") or 0);old=int(old) if old==int(old) else old
+    except Exception:old=0
+    p={"slug":"_pv","sku":"","name_fr":(b.get("name_fr") or "").strip() or "Nom du produit","name_ar":(b.get("name_ar") or "").strip() or "اسم المنتج","price":price,"old_price":old,"images":out,"features":feats,"desc":(b.get("desc") or "").strip() or "وصف المنتج يظهر هنا.","category":"gadgets","tpl":3}
+    did=secrets.token_hex(6);DRAFTS.clear();DRAFTS[did]=p;return {"ok":True,"id":did}
+def preview_html(did,t):
+    p=DRAFTS.get(did)
+    if not p:return None
+    c=dict(rj(CF,{}));c["sheet"]=""   # l'aperçu n'envoie jamais de commande
+    h=page(dict(p,tpl=tpl_of(t)),c)
+    return h.replace("app.js?v=","app.js?pv=1&v=")
+
+def git(*a):
+    r=subprocess.run(["git",*a],cwd=R,capture_output=True,text=True);return r.returncode,(r.stdout+r.stderr).strip()
 def publish():
     git("add","-A");rc,_=git("diff","--cached","--quiet");log=[]
     if rc:
         rc,o=git("commit","-m","Kaleno admin: update");log.append(o)
         if rc:return {"ok":False,"log":o}
-    for n in range(1,5):
-        rc,o=git(*PUSH_CFG,"push",t=240);log.append(("[essai %d] "%n)+o)
-        if rc==0:break
-        if n<4:time.sleep(4*n)
-    return {"ok":rc==0,"log":"\n".join(log)}
+    rc,o=git("push");log.append(o);return {"ok":rc==0,"log":"\n".join(log)}
 UA={"User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36","Accept-Language":"en-US,en;q=0.9,fr;q=0.8"}
 GIF_MAX=8*1024*1024
 GIF_RE=re.compile(r"\.gif(\?|#|/|$)",re.I)
@@ -527,6 +561,7 @@ def api(path,b):
     if path in("orders_list","order_st","order_del"):return orders_api(path,b or {})
     if path=="stats_reset":return stats_reset(bool((b or {}).get("clear")))
     if path=="save":return save(b)
+    if path=="draft":return draft(b or {})
     if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);clean_assets();rebuild();return {"ok":True}
     if path=="config":
         g=parse_gc(b.get("goatcounter"))
@@ -542,6 +577,12 @@ class H(BaseHTTPRequestHandler):
     def do_GET(s):
         if not s.ok():return s.send(403,"no","text/plain")
         p=s.path.split("?")[0]
+        if p=="/app.js" and "pv=1" in s.path:   # aperçu : sans Pixel ni statistiques
+            js=(R/"app.js").read_text("utf8");k=js.find("/* ───────── Meta Pixel");return s.send(200,js[:k] if k>0 else js,"text/javascript")
+        if p=="/p/_pv/" or p=="/p/_pv":
+            from urllib.parse import parse_qs,urlparse
+            q=parse_qs(urlparse(s.path).query);h=preview_html((q.get("d") or [""])[0],(q.get("t") or ["3"])[0])
+            return s.send(200 if h else 404,h or "Aperçu expiré","text/html;charset=utf-8")
         if p=="/admin":return s.send(200,(R/"admin_ui.html").read_text("utf8").replace("@@T@@",TOKEN),"text/html;charset=utf-8")
         if p.startswith("/api/"):
             if s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")

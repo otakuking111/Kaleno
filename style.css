@@ -960,3 +960,12 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
   .fx .feat-img img,.fx .feat-img video{filter:none}
   .ds-in b{animation:none}
 }
+
+/* page « merci » : numéro de commande + autres produits */
+.mx-hero>.mx-sum #mx-idw[hidden]{display:none}
+.mx-more{display:grid;gap:10px}
+.mx-more h2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;font:800 16px/1.5 var(--fa);color:var(--deep)}
+.mx-more[hidden]{display:none}
+.mx-more .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:700px){.mx-more .grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1024px){.mx-more{grid-column:1/-1}.mx-more h2{font-size:20px}.mx-more .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.mx-more .card h3{font-size:14px;margin:12px 8px 0}}

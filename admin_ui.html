@@ -203,6 +203,41 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
 .od-b button.on{background:color-mix(in srgb,var(--c) 18%,#fff);border-color:var(--c);color:color-mix(in srgb,var(--c) 70%,#000)}
 .vol{display:flex;align-items:center;gap:6px;font-size:14px}.vol input{width:90px;padding:0;accent-color:var(--coral)}.od-x{width:30px;height:30px;margin-inline-start:6px}.od-x svg{width:15px;height:15px}.od-d{margin-inline-start:auto;color:var(--mut);font-size:11px;direction:ltr}
 .rs{color:#a23f12}.rs a{font-weight:800}
+
+/* ───── اختيار تصميم صفحة المنتج ───── */
+.tp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tp-c{position:relative;display:grid;gap:6px;text-align:start;padding:10px;border:2px solid var(--line);border-radius:18px;background:#fff;cursor:pointer;transition:.2s;font:inherit;color:inherit}
+.tp-c:hover{transform:translateY(-2px);border-color:var(--coral)}
+.tp-c.on{border-color:var(--coral);box-shadow:0 0 0 4px rgba(255,138,91,.2)}
+.tp-c .sw{height:64px;border-radius:12px;display:grid;grid-template-rows:1fr 2fr;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tp-c .sw i{display:block}
+.tp-c b{font-size:14px}.tp-c small{color:var(--mut);font-size:11.5px;line-height:1.4}
+.tp-c .cur{position:absolute;top:8px;inset-inline-start:8px;background:var(--deep);color:#fff;border-radius:99px;font-size:10.5px;padding:2px 8px;font-weight:800}
+.tp-c .ck{position:absolute;top:8px;inset-inline-end:8px;width:22px;height:22px;border-radius:50%;background:var(--coral);color:#fff;display:none;place-items:center;font-size:13px;font-weight:900}
+.tp-c.on .ck{display:grid}
+.tpm{position:fixed;inset:0;z-index:90;background:rgba(15,30,46,.78);display:none;padding:12px}
+.tpm.on{display:block}
+.tpm-in{height:100%;max-width:1500px;margin:0 auto;background:#f4f6f8;border-radius:24px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 40px 80px -30px #000}
+.tpm-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;background:#fff;box-shadow:0 1px 0 var(--line)}
+.tpm-h h2{font-size:17px;margin:0;flex:1 1 220px}
+.tpm-dev{display:flex;gap:6px;flex-wrap:wrap}
+.tpm-dev button,.tpm-x{border:0;border-radius:99px;padding:8px 14px;background:#eef2f5;font:inherit;font-weight:800;font-size:13px;cursor:pointer;color:var(--ink);transition:.2s}
+.tpm-dev button.on{background:var(--deep);color:#fff}
+.tpm-x{width:38px;height:38px;padding:0;font-size:16px}
+.tpm-b{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:0}
+.tpm-l{overflow:auto;padding:12px;display:grid;gap:8px;align-content:start;background:#fff;box-shadow:inset -1px 0 0 var(--line)}
+.tpm-l .tp-c{padding:8px}
+.tpm-l .tp-c .sw{height:38px}
+.tpm-s{position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:14px;overflow:hidden}
+.tpm-box{position:relative;flex:none}
+.tpm-dv{position:absolute;top:0;left:0;transform-origin:0 0;background:#111;border-radius:var(--bz,44px);padding:var(--bp,12px);box-shadow:0 30px 60px -24px rgba(0,0,0,.65)}
+.tpm-dv iframe{display:block;border:0;background:#fff;border-radius:calc(var(--bz,44px) - var(--bp,12px))}
+.tpm-dv.ph::before{content:"";position:absolute;top:calc(var(--bp,12px) + 8px);left:50%;translate:-50% 0;width:90px;height:22px;border-radius:99px;background:#111;z-index:2;pointer-events:none}
+.tpm-ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:800;pointer-events:none}
+.tpm-f{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;background:#fff;box-shadow:0 -1px 0 var(--line)}
+.tpm-f .nm{flex:1 1 200px;min-width:0}.tpm-f .nm b{display:block;font-size:15px}.tpm-f .nm small{color:var(--mut)}
+@media(max-width:820px){.tpm{padding:0}.tpm-in{border-radius:0}.tpm-b{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .tpm-l{display:flex;overflow-x:auto;box-shadow:inset 0 -1px 0 var(--line);padding:8px}.tpm-l .tp-c{flex:0 0 132px}.tpm-l .tp-c small{display:none}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -315,6 +350,13 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
       <textarea id="ds" rows="4" dir="auto" placeholder="اكتب وصفاً مختصراً وجذاباً…"></textarea>
     </div>
 
+
+    <div class="card">
+      <div class="sec"><div class="n">5</div><div><h2>تصميم صفحة المنتج</h2><small>6 تصاميم مختلفة — جرّبها على هاتف صغير وهاتف وتابلت وحاسوب قبل الاختيار</small></div></div>
+      <div class="tp-cards" id="TPC"></div>
+      <button type="button" class="btn dk" id="tp-open" style="margin-top:14px"><svg class="i"><use href="#i-phone"/></svg>معاينة التصاميم على الأجهزة</button>
+    </div>
+
     <div class="savebar"><button class="btn pri" id="save"><svg class="i"><use href="#i-save"/></svg>حفظ</button><button class="btn gh pvb" id="pv-open"><svg class="i"><use href="#i-phone"/></svg>معاينة</button><span class="st" id="sv-st">Ctrl + S للحفظ السريع</span></div>
   </div>
 
@@ -370,6 +412,17 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
   <div class="md-f"><small id="pk-h"></small><button class="btn dk" data-x="pk">تم</button></div>
 </div></div>
 <!-- تأكيد -->
+
+<div class="tpm" id="TPM" role="dialog" aria-modal="true" aria-label="اختيار تصميم صفحة المنتج"><div class="tpm-in">
+  <div class="tpm-h"><h2>اختر تصميم صفحة المنتج</h2>
+    <div class="tpm-dev" id="TPD"><button type="button" data-d="s">هاتف صغير</button><button type="button" data-d="p" class="on">هاتف</button><button type="button" data-d="t">تابلت</button><button type="button" data-d="d">حاسوب</button></div>
+    <button type="button" class="tpm-x" id="tpm-x" aria-label="إغلاق">✕</button></div>
+  <div class="tpm-b"><nav class="tpm-l" id="TPL" aria-label="التصاميم"></nav>
+    <div class="tpm-s" id="TPS"><div class="tpm-box" id="TPB"><div class="tpm-dv ph" id="TPV"><iframe id="TPF" title="معاينة الصفحة"></iframe></div></div><div class="tpm-ld" id="TPLD">جارٍ التحضير…</div></div></div>
+  <div class="tpm-f"><div class="nm"><b id="tpm-n"></b><small id="tpm-d"></small></div>
+    <button type="button" class="btn gh" id="tpm-prev">السابق</button><button type="button" class="btn gh" id="tpm-next">التالي</button>
+    <button type="button" class="btn pri" id="tpm-ok">اعتماد هذا التصميم</button></div>
+</div></div>
 <div class="md" id="cf"><div class="md-box sm"><h2 id="cf-t" style="margin-bottom:6px"></h2><p id="cf-p" style="color:var(--mut);margin:0 0 18px"></p><div style="display:flex;gap:10px;justify-content:center"><button class="btn dn" id="cf-y"></button><button class="btn gh" id="cf-n">إلغاء</button></div></div></div>
 <!-- نتيجة النشر -->
 <div class="md" id="pb"><div class="md-box sm"><h2 id="pb-t" style="margin-bottom:10px"></h2><pre id="pb-l"></pre><button class="btn dk" data-x="pb" style="margin-top:14px">حسناً</button></div></div>
@@ -483,10 +536,10 @@ const dirty=()=>{setDirty(true);pvq()};
 function openEdit(slug){
   const p=slug=="new"?null:S.products.find(x=>x.slug==slug);
   if(slug!="new"&&!p){toast("المنتج غير موجود","e");location.hash="#/products";return}
-  E={slug:p?p.slug:null,ct:p?.category||"gadgets",G:p?[...p.images]:[],F:p?p.features.map(f=>({t:f.t||"",d:f.d||"",img:f.img||""})):[{t:"",d:"",img:""}]};
+  E={slug:p?p.slug:null,tpl:p?.tpl||3,ct:p?.category||"gadgets",G:p?[...p.images]:[],F:p?p.features.map(f=>({t:f.t||"",d:f.d||"",img:f.img||""})):[{t:"",d:"",img:""}]};
   $("#ed-t").textContent=p?p.name_fr:"منتج جديد";
   $("#nf").value=p?.name_fr||"";$("#na").value=p?.name_ar||"";$("#pr").value=p?.price||"";$("#op").value=p?.old_price||"";$("#sk").value=p?.sku||"";$("#ds").value=p?.desc||"";
-  rCT();rG();rF();disc();pv();setDirty(false);$("#sv-st").textContent="Ctrl + S للحفظ السريع";
+  rCT();rG();rF();disc();pv();rTP();setDirty(false);$("#sv-st").textContent="Ctrl + S للحفظ السريع";
 }
 function rCT(){$("#ct").innerHTML=CATS.map(([k,e,l])=>`<button type="button" data-k="${k}" class="${E.ct==k?"on":""}">${e} ${l}</button>`).join("")}
 $("#ct").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;E.ct=b.dataset.k;rCT();dirty()});
@@ -538,6 +591,49 @@ function pv(){
 setInterval(()=>{const t=$(".pv-track");if(!t||!E||E.G.length<2||!t.offsetParent||document.hidden)return;t.scrollTo({left:((Math.round(t.scrollLeft/t.clientWidth)+1)%E.G.length)*t.clientWidth,behavior:"smooth"})},2800);
 $("#pv-open").addEventListener("click",()=>$("#PVW").classList.add("open"));$("#pv-close").addEventListener("click",()=>$("#PVW").classList.remove("open"));
 
+
+/* ───── تصميم صفحة المنتج: 6 خيارات + معاينة على الأجهزة ───── */
+const TPLS=[
+ [1,"لومير","Lumière","فاتح دافئ بلون الكتان وبطاقات ناعمة وأخضر داكن. هادئ ونظيف للمنزل والعناية.",["#1f3a34","#f6f3ec","#e8714a"]],
+ [2,"نوكس","Nuit","أسود فاخر مع ذهبي لامع وإطارات رفيعة. يعطي إحساس العلامة الراقية.",["#0c0e12","#171b22","#e6c06a"]],
+ [3,"كلاسيك كالينو","Classique","التصميم الحالي: كحلي وبرتقالي مع إطارات منقّطة. (الافتراضي)",["#172b3d","#fff6ea","#ff8a5b"]],
+ [4,"ماغازين","Magazine","أسلوب مجلة: أبيض وأسود وأحمر، خطوط حادة وأرقام ضخمة.",["#111","#fff","#ff4b2b"]],
+ [5,"باستيل","Pastel","بنفسجي ووردي حلو وزوايا دائرية جداً، مناسب للتجميل والأطفال.",["#3d2c73","#fbf4ff","#ff6fa0"]],
+ [6,"بوب","Pop","حدود سميكة وظلال حادة بالأصفر والأحمر. جريء ومثالي للعروض.",["#16110e","#fff3c9","#ff5a36"]]];
+const tpOf=k=>TPLS.find(x=>x[0]==k)||TPLS[2];
+const tpCard=(x,on)=>`<button type="button" class="tp-c${on?" on":""}" data-k="${x[0]}"><span class="sw" style="background:${x[4][1]}"><i style="background:${x[4][0]}"></i><i style="background:linear-gradient(90deg,${x[4][1]} 55%,${x[4][2]} 55%)"></i></span><b>${x[0]} · ${x[1]}</b><small>${x[2]}</small>${x[0]==3?'<span class="cur">الحالي</span>':""}<span class="ck">✓</span></button>`;
+function rTP(){$("#TPC").innerHTML=TPLS.map(x=>tpCard(x,E&&E.tpl==x[0])).join("")}
+$("#TPC").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;E.tpl=+b.dataset.k;rTP();dirty()});
+const DEV={s:[320,568,26,8,"هاتف صغير"],p:[390,780,44,12,"هاتف"],t:[820,1100,34,14,"تابلت"],d:[1280,800,16,10,"حاسوب"]};
+let TD="p",TK=3,TID="",TOPEN=false;
+function tpFit(){
+  const [w,hh,bz,bp]=DEV[TD],s=$("#TPS"),r=s.getBoundingClientRect(),W=w+2*bp,H=hh+2*bp,sc=Math.min(1,(r.width-28)/W,(r.height-28)/H),v=$("#TPV"),f=$("#TPF"),b=$("#TPB");
+  f.style.width=w+"px";f.style.height=hh+"px";v.style.setProperty("--bz",bz+"px");v.style.setProperty("--bp",bp+"px");v.classList.toggle("ph",TD=="p"||TD=="s");
+  v.style.transform=`scale(${sc})`;b.style.width=W*sc+"px";b.style.height=H*sc+"px";
+}
+function tpLoad(){
+  const x=tpOf(TK);$("#tpm-n").textContent=x[0]+" · "+x[1]+" — "+x[2];$("#tpm-d").textContent=x[3];
+  $("#TPL").innerHTML=TPLS.map(y=>tpCard(y,TK==y[0])).join("");
+  if(!TID)return;$("#TPLD").style.display="grid";$("#TPF").src="/p/_pv/?d="+TID+"&t="+TK
+}
+$("#TPF").addEventListener("load",()=>{$("#TPLD").style.display="none"});
+async function tpOpen(){
+  if(!E)return;TK=E.tpl||3;TID="";$("#TPM").classList.add("on");TOPEN=true;document.documentElement.style.overflow="hidden";$("#TPLD").style.display="grid";$("#TPLD").textContent="جارٍ تحضير المعاينة…";
+  tpFit();tpLoad();
+  const r=await api("draft",{name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||""})),desc:$("#ds").value});
+  if(!r.ok){$("#TPLD").textContent="تعذر تحضير المعاينة";return}
+  $("#TPLD").textContent="جارٍ التحميل…";TID=r.id;tpLoad();
+}
+function tpClose(){$("#TPM").classList.remove("on");TOPEN=false;document.documentElement.style.overflow=""}
+$("#tp-open").addEventListener("click",tpOpen);$("#tpm-x").addEventListener("click",tpClose);
+$("#TPL").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;TK=+b.dataset.k;tpLoad()});
+$("#TPD").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;TD=b.dataset.d;$$("#TPD button").forEach(x=>x.classList.toggle("on",x==b));tpFit()});
+const tpStep=d=>{TK=((TK-1+d+6)%6)+1;tpLoad()};
+$("#tpm-prev").addEventListener("click",()=>tpStep(-1));$("#tpm-next").addEventListener("click",()=>tpStep(1));
+$("#tpm-ok").addEventListener("click",()=>{if(E.tpl!=TK){E.tpl=TK;dirty()}rTP();tpClose();toast("تم اختيار التصميم "+TK+" — "+tpOf(TK)[1]+" (احفظ المنتج لتطبيقه)","s")});
+addEventListener("resize",()=>{if(TOPEN)tpFit()});
+document.addEventListener("keydown",e=>{if(!TOPEN)return;if(e.key=="Escape")tpClose();else if(e.key=="ArrowLeft")tpStep(1);else if(e.key=="ArrowRight")tpStep(-1)});
+
 /* الحفظ */
 $("#save").addEventListener("click",save);
 async function save(){
@@ -545,7 +641,7 @@ async function save(){
   if(bad.length){bad.forEach(id=>{const el=$("#"+id);el.classList.add("err");el.addEventListener("input",()=>el.classList.remove("err"),{once:true})});$("#"+bad[0]).scrollIntoView({behavior:"smooth",block:"center"});$("#"+bad[0]).focus();return toast("أكمل اسم المنتج وسعره","e")}
   if(!E.G.length){$("#G").scrollIntoView({behavior:"smooth",block:"center"});return toast("أضف صورة واحدة على الأقل إلى الشريط العلوي","e")}
   const btn=$("#save");btn.disabled=true;btn.innerHTML='<span class="spin"></span>جارٍ الحفظ…';
-  const r=await api("save",{slug:E.slug,name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,sku:$("#sk").value.trim(),category:E.ct,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||""})),desc:$("#ds").value});
+  const r=await api("save",{slug:E.slug,name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,sku:$("#sk").value.trim(),category:E.ct,tpl:E.tpl||3,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||""})),desc:$("#ds").value});
   btn.disabled=false;btn.innerHTML=ic("save")+"حفظ";
   if(!r.ok)return toast(r.err||"فشل الحفظ","e");
   setDirty(false);markPub(true);await ld();confetti();toast("تم الحفظ ✔ — انشر الموقع ليراه الزبائن","s",["انشر الآن",publish]);
