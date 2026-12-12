@@ -19,12 +19,57 @@ CATS=("gadgets","cosmetique","complements","bien-etre")
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
 CASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM6.500 10v.01M17.500 14v.01"/></svg>'
 SHIELD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>'
+CLOCK='<svg class="ds-ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="ds-h" d="M12 12V7"/><path d="M12 12l3 2"/></svg>'
+CLOCK_S='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>'
+def sig(c):
+    """signature du site : © année · domaine · droits réservés (l'année se met à jour seule via app.js)"""
+    S=c["site"].rstrip("/");host=re.sub(r"^https?://","",S)
+    return (f'<div class="sig"><p class="sig-l"><span>© <i data-y style="font-style:normal">{dt.date.today().year}</i> Kaleno</span><a href="{html.escape(S)}/">{html.escape(host)}</a></p>'
+            f'<p class="sig-l"><span class="sig-ar" dir="rtl">جميع الحقوق محفوظة</span><span>Tous droits réservés</span></p></div>')
 def is_gif(s):return bool(re.search(r"\.gif(\?|$)",s,re.I))
 def cover(im):return next((i for i in im if not is_gif(i)),im[0] if im else "")
 def fmt_phone(wa):
     d=re.sub(r"\D","",wa)
     d="0"+d[3:] if d.startswith("212") else d
     return " ".join(d[i:i+2] for i in range(0,len(d),2))
+PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg>'
+WARN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.500v.01M10.300 3.900L2.600 17.200A2 2 0 0 0 4.300 20h15.400a2 2 0 0 0 1.700-2.800L13.700 3.900a2 2 0 0 0-3.400 0z"/></svg>'
+def der(rel,n):
+    """chemin du dérivé d'une photo JPG : x.jpg -> x-800.jpg (téléphone) ou x-120.jpg (fond flou) ; None si ce n'est pas un JPG"""
+    m=re.fullmatch(r"(.+)\.jpe?g",rel or "",re.I)
+    return f"{m.group(1)}-{n}.jpg" if m else None
+def make_der(rel):
+    """crée les dérivés qui manquent : Pillow, sinon « sips » (présent sur tout Mac). Sans aucun des deux on n'en crée pas : la page marche quand même, avec la photo d'origine."""
+    src=R/rel if isinstance(rel,str) else None
+    if not src or not src.exists() or not der(rel,800):return
+    for n in (800,120):
+        dst=R/der(rel,n)
+        if dst.exists():continue
+        q=80 if n>200 else 60
+        try:
+            from PIL import Image
+            im=Image.open(src)
+            if max(im.size)<=n:continue
+            im=im.convert("RGB");im.thumbnail((n,n),Image.LANCZOS);im.save(dst,"JPEG",quality=q,optimize=True,progressive=n>200);continue
+        except ImportError:pass
+        except Exception:continue
+        if shutil.which("sips"):
+            try:subprocess.run(["sips","-Z",str(n),"-s","format","jpeg","-s","formatOptions",str(q),str(src),"--out",str(dst)],capture_output=True,timeout=60)
+            except Exception:pass
+def jpg_w(p):
+    """largeur d'un JPEG lue dans son en-tête (0 si illisible)"""
+    try:
+        d=p.read_bytes()[:300000];i=2
+        while i+9<len(d):
+            if d[i]!=0xFF:i+=1;continue
+            m=d[i+1]
+            if m in(0xC0,0xC1,0xC2):return int.from_bytes(d[i+7:i+9],"big")
+            if m==0xFF:i+=1;continue
+            if m in(0xD8,0x01) or 0xD0<=m<=0xD7:i+=2;continue
+            i+=2+int.from_bytes(d[i+2:i+4],"big")
+    except Exception:pass
+    return 0
 RV=R/"reviews.json";KF=Path.home()/".kaleno-avis-key"   # clé hors du dépôt : jamais publiée
 def avis_html(s):
     e=html.escape;L=[r for r in rj(RV,[]) if r.get("slug")==s][::-1]
@@ -102,6 +147,8 @@ def bump_index():
     f=R/"index.html"
     if not f.exists():return
     t=f.read_text("utf8");n=re.sub(r"((?:style\.css|app\.js)\?v=)[^\"']+",r"\g<1>"+ver(),t)
+    wa=re.sub(r"\D","",str(rj(CF,{}).get("whatsapp","")))   # l'accueil est statique : son numéro WhatsApp suit config.json
+    if wa:n=re.sub(r"(wa\.me/)\d+",r"\g<1>"+wa,n)
     if n!=t:f.write_text(n,"utf8")
 def gc_token():return GF.read_text("utf8").strip() if GF.exists() else ""
 def gc_save_token(tok):
@@ -192,30 +239,57 @@ def gc_api(path,b):
     _gc_cache[(code,days)]=(time.time(),res);return res
 def page(p,c):
     e=html.escape;S=c["site"].rstrip("/");u="../../";im=p["images"];n=e(p["name_fr"]);a=e(p["name_ar"])
-    wa=c["whatsapp"];price=p["price"];old=p.get("old_price") or 0
+    wa=c["whatsapp"];wad=re.sub(r"\D","",wa);price=p["price"];old=p.get("old_price") or 0
     off=round((1-price/old)*100) if old and old>price else 0
     cv=cover(im);desc=p.get("desc","");tel="+"+re.sub(r"\D","",wa);show=fmt_phone(wa)
     V=ver()
     badge='<span class="badge">PROMO</span>' if off else ""
-    slides="".join(
-        f'<figure class="gal-slide" style="--bg:url({u}{x})">'+(badge if i==0 else "")+
-        f'<img src="{u}{x}" alt="{n} — photo {i+1}" decoding="async"'+(' fetchpriority="high"' if i==0 else "" if i==1 else ' loading="lazy"')+'></figure>'
-        for i,x in enumerate(im))
+    GS="(max-width:899px) 100vw,(max-width:1400px) 45vw,640px"   # largeur réelle de la photo : le navigateur choisit 800 px ou l'original
+    FS="(max-width:639px) calc(100vw - 48px),380px"
+    def ri(x,sizes):
+        """(src, srcset) d'une photo : si son dérivé 800 px existe, le téléphone le télécharge (environ 2 fois plus léger) ; l'original reste pour les grands écrans"""
+        s=der(x,800)
+        if not s or not (R/s).exists():return u+x,""
+        w=jpg_w(R/x) or 1200
+        return u+s,f' srcset="{u}{s} 800w, {u}{x} {w}w" sizes="{sizes}"'
+    def small(x,k=800):
+        s=der(x,k);return u+(s if s and (R/s).exists() else x)
+    def slide(i,x):
+        src,ss=ri(x,GS)
+        return (f'<figure class="gal-slide" style="--bg:url({small(x,120)})">'+(badge if i==0 else "")+
+          f'<img src="{src}"{ss} data-full="{u}{x}" alt="{n} — photo {i+1}" decoding="async"'+(' fetchpriority="high"' if i==0 else "" if i==1 else ' loading="lazy"')+'></figure>')
+    slides="".join(slide(i,x) for i,x in enumerate(im))
+    s0,ss0=ri(im[0],GS)
+    preload='<link rel="preload" as="image" href="'+s0+'"'+(ss0.replace(" srcset="," imagesrcset=").replace(" sizes="," imagesizes=") if ss0 else "")+' fetchpriority="high">'   # préchargement de la 1re photo (même variante que celle affichée)
+
     many=len(im)>1
     dots=('<div class="gal-dots">'+"".join(f'<button type="button" aria-label="Photo {i+1}"></button>' for i in range(len(im)))+'</div>') if many else ""
-    thumbs=('<div class="gal-thumbs">'+"".join(f'<button type="button" aria-label="Photo {i+1}"><img src="{u}{x}" alt="" loading="lazy"></button>' for i,x in enumerate(im))+'</div>') if many else ""
+    thumbs=('<div class="gal-thumbs">'+"".join(f'<button type="button" aria-label="Photo {i+1}"><img src="{small(x)}" alt="" loading="lazy"></button>' for i,x in enumerate(im))+'</div>') if many else ""
     nav=('<button type="button" class="gal-nav prev" aria-label="Photo précédente">'+ARROW%"M15 5l-7 7 7 7"+'</button>'
          '<button type="button" class="gal-nav next" aria-label="Photo suivante">'+ARROW%"M9 5l7 7-7 7"+'</button>') if many else ""
     count=f'<span class="gal-count" aria-hidden="true"><b>1</b>/{len(im)}</span>' if many else ""
     gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{count}{dots}{thumbs}</div>'
     chip=lambda ic,ar,fr:f'<li>{ic}<span><b dir="rtl">{ar}</b><small>{fr}</small></span></li>'
-    dlv='<div class="dlv" dir="ltr" role="note"><span class="dlv-n" aria-hidden="true"><b>24–48</b><small>H</small></span><span class="dlv-t"><b dir="rtl">التوصيل سريع بين 24 و 48 ساعة</b><small>Livraison rapide · 24 h – 48 h</small></span><span class="dlv-road" aria-hidden="true"><span class="dlv-tr">'+TRUCK+'</span></span></div>'
+    dstrip='<div class="dstrip" dir="ltr" role="note"><div class="ds-in">'+CLOCK+'<b dir="rtl">التوصيل سريع بين 24 و 48 ساعة</b><i aria-hidden="true"></i><small>Livraison 24 h – 48 h</small></div><span class="ds-road" aria-hidden="true"></span></div>'
     chips='<ul class="tchips">'+chip(CASH,"الدفع عند الاستلام","Paiement à la livraison")+chip(TRUCK,"التوصيل مجاني","Livraison gratuite")+chip(SHIELD,"افحص قبل أن تدفع","Vérifiez avant de payer")+'</ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
     oldpp=f'<span class="pp-o"><s>{old} DH</s><em class="off">-{off}%</em></span>' if off else ""
     fdir=lambda t:"rtl" if re.search(r"[\u0600-\u06ff]",t) else "ltr"
+    def fimg(f):
+        v=re.sub(r"\.\w+$","",f["img"])+".mp4"   # « x.jpg » + « x.mp4 » côte à côte : la photo sert d'aperçu, la vidéo muette en boucle remplace l'ancien GIF
+        alt=e(f["t"])+" — "+n
+        if (R/v).exists():return f'<video data-av muted loop playsinline preload="none" poster="{u}{f["img"]}" aria-label="{alt}"><source src="{u}{v}" type="video/mp4"></video>'
+        src,ss=ri(f["img"],FS)
+        return f'<img loading="lazy" decoding="async" src="{src}"{ss} alt="{alt}">'
+    sl=p["slug"];vf=R/"assets"/"products"/f"{sl}-video.mp4"   # une vidéo « <slug>-video.mp4 » (+ « <slug>-video.jpg » en aperçu) posée dans assets/products s'affiche seule sous la description
+    pvid=""
+    if vf.exists():
+        po=f' poster="{u}assets/products/{sl}-video.jpg"' if (R/"assets"/"products"/f"{sl}-video.jpg").exists() else ""
+        pvid=(f'<section class="pvid" aria-label="Vidéo du produit · فيديو المنتج"><div class="sec-h"><span dir="rtl">شاهدها وهي تعمل</span><b aria-hidden="true">{PLAY}</b></div>'
+              f'<div class="pvid-fr"><video data-av data-tap muted loop playsinline preload="none"{po} aria-label="{n}"><source src="{u}assets/products/{sl}-video.mp4" type="video/mp4"></video>'
+              f'<button type="button" class="pvid-b" aria-label="Lire la vidéo / تشغيل الفيديو">{PLAY}</button></div></section>')
     feats="".join(
-        (f'<article class="feat"><div class="feat-img"><img loading="lazy" decoding="async" src="{u}{f["img"]}" alt="{e(f["t"])} — {n}"></div>' if f.get("img") else '<article class="feat nm">')+
+        (f'<article class="feat"><div class="feat-img">{fimg(f)}</div>' if f.get("img") else '<article class="feat nm">')+
         f'<div dir="{fdir(f["t"])}"><span class="feat-n" aria-hidden="true">{i:02d}</span><h2 dir="auto">{e(f["t"])}</h2><p dir="auto">{e(f["d"])}</p></div></article>' for i,f in enumerate(p.get("features",[]),1))
     nfe=len(p.get("features",[]))
     feats=f'<div class="sec-h"><span dir="rtl">المميزات</span><b>{nfe}</b></div><div class="feats">{feats}</div>' if feats else ""
@@ -227,54 +301,59 @@ def page(p,c):
     return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{n} — Kaleno</title><meta name="description" content="{d155}"><meta name="theme-color" content="#172b3d"><link rel="canonical" href="{S}/p/{p["slug"]}/">
 <meta property="og:type" content="product"><meta property="og:title" content="{n}"><meta property="og:description" content="{d155}"><meta property="og:url" content="{S}/p/{p["slug"]}/"><meta property="og:image" content="{S}/{cv}"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="{u}assets/icon.png"><link rel="apple-touch-icon" href="{u}assets/icon.png"><link rel="preload" as="image" href="{u}{im[0]}" fetchpriority="high">
+<link rel="icon" href="{u}assets/icon.png"><link rel="apple-touch-icon" href="{u}assets/icon.png">{preload}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{u}style.css?v={V}">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="{u}style.css?v={V}">
 <script type="application/ld+json">{ld}</script></head><body class="has-stk">
-<header class="top"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="fchip" href="#order"><span class="fchip-tr" aria-hidden="true">{TRUCK}<i></i><i></i><i></i></span><span class="fchip-t"><b dir="rtl">التوصيل مجاني</b><small>Livraison gratuite</small></span></a><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
+<header class="top"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
+{dstrip}
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
 <div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>
-{dlv}
 {chips}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
-<section class="pbody"><div class="w"><p class="pdesc" dir="auto">{e(desc)}</p>{feats}</div></section>
+<section class="pbody"><div class="w"><p class="pdesc" dir="auto">{e(desc)}</p>{pvid}{feats}</div></section>
 <section class="order">{wave_top.replace("f-deep","f-deep")}
-<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}" data-sku="{e(p.get("sku",""))}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
-<div class="fm-sum"><img src="{u}{cv}" alt=""><span>{n}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
+<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}" data-sku="{e(p.get("sku",""))}" data-wa="{wad}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
+<div class="fm-sum"><img src="{small(cv)}" alt=""><span>{n}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
 <div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
 <p class="fm-free dlv-f">{TRUCK}<span><b dir="rtl">توصيل مجاني وسريع بين 24 و 48 ساعة</b><small>Livraison gratuite · 24 h – 48 h</small></span></p>
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
-<input name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="0[5-7][0-9]{{8}}" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
+<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
 <input name="ville" autocomplete="address-level2" placeholder="اكتب مدينتك / Votre ville" aria-label="المدينة / Ville" required>
 <button class="btn">Commander / اطلب الآن</button>
+<div class="fm-warn fm-fail" id="ff" role="alert" hidden>{WARN}<div><p><b>تعذر إرسال طلبك بسبب ضعف الاتصال بالإنترنت.</b> طلبك محفوظ على هاتفك وسنعيد إرساله تلقائياً عند عودة الاتصال، ويمكنك أيضاً إرساله الآن عبر واتساب.</p><small dir="ltr">Connexion instable : votre commande est enregistrée sur votre téléphone et sera renvoyée automatiquement. Vous pouvez aussi l’envoyer par WhatsApp.</small><div class="ff-act"><a class="btn" id="ff-wa" href="https://wa.me/{wad}" target="_blank" rel="noopener">{WA}<span>إرسال الطلب عبر واتساب</span></a><button type="button" class="ff-r" id="ff-r">إعادة المحاولة · Réessayer</button></div></div></div>
 <p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
 {avis_html(p["slug"])}
 </main>
-<footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
+<footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p>{sig(c)}</footer>
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
+HRS_AR=f'<br><span class="mx-hrs">{CLOCK_S}<span>التأكيد من 10 صباحاً إلى 7 مساءً</span></span>'
 def merci(c):
-    e=html.escape;V=ver()
+    e=html.escape;V=ver();wa=c["whatsapp"];show=fmt_phone(wa)
     steps="".join(f'<li><div><h2>{t}</h2><p>{d}</p><small dir="ltr">{fr}</small></div></li>' for t,d,fr in(
-      ("سنتصل بك لتأكيد الطلبية","سيتم التواصل معك على الرقم الذي أدخلته، فأبقِ هاتفك قريباً منك.","Nous vous contactons pour confirmer votre commande."),
+      ("سنتصل بك لتأكيد الطلبية","سيتم التواصل معك على الرقم الذي أدخلته، فأبقِ هاتفك قريباً منك."+HRS_AR,"Nous vous contactons pour confirmer votre commande (de 10 h à 19 h)."),
       ("استلم طلبيتك","بعد التأكيد نرسلها إليك بتوصيل مجاني وسريع خلال 24 إلى 48 ساعة. المرجو أن تكون متواجداً لاستلامها.","Après confirmation, livraison gratuite sous 24–48 h : merci de la réceptionner."),
       ("افحصها ثم ادفع","يمكنك فحص المنتج قبل أن تدفع، والدفع يكون عند الاستلام.","Vérifiez le produit avant de payer à la livraison.")))
     return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Merci — Kaleno</title><meta name="theme-color" content="#172b3d"><link rel="icon" href="../assets/icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css?v={V}"></head><body>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="../style.css?v={V}"></head><body>
 <header class="top"><div class="top-in"><a href="../" aria-label="Kaleno"><img src="../assets/logo.svg" alt="Kaleno" width="102" height="30"></a></div></header>
 <main><section class="mx-hero"><svg class="mx-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
 <h1 id="mx-h" dir="rtl">شكراً لك! توصلنا بطلبك</h1><p id="mx-s">Merci ! Votre commande est bien reçue.</p>
 <p class="mx-sum" id="mx-sum" hidden><span id="mx-p"></span><span dir="rtl">رقم هاتفك: <b dir="ltr" id="mx-tel"></b></span></p>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
-<div class="mx"><ol dir="rtl">{steps}</ol>
-<a class="btn" href="../">العودة إلى المتجر / Boutique</a></div>
+<div class="mx"><div class="mx-late" id="mx-late" role="status" hidden>{MOON}<div><b></b><small></small></div></div><ol dir="rtl">{steps}</ol>
+<a class="btn" href="../">العودة إلى المتجر / Boutique</a>
+<p class="fm-help mx-help"><span dir="rtl">عندك استفسار؟</span><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></div>
 <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></main>
-<footer class="ft ft-s"><img class="ft-logo" src="../assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p></footer>
+<footer class="ft ft-s"><img class="ft-logo" src="../assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p>{sig(c)}</footer>
 <script src="../app.js?v={V}"></script></body></html>'''
 def rebuild():
     c,P=rj(CF,{}),rj(PJ,[]);apply_tracking(c);bump_index();(R/"p").mkdir(exist_ok=True);keep={p["slug"] for p in P}
+    for p in P:
+        for i in list(p.get("images",[]))+[f.get("img") for f in p.get("features",[])]:make_der(i)
     for d in (R/"p").iterdir():
         if d.is_dir() and d.name not in keep:shutil.rmtree(d)
     for p in P:
@@ -291,15 +370,19 @@ def store(s,i):
         raw=base64.b64decode(m.group(2))
         if m.group(1)=="gif" and raw[:3]!=b"GIF":return None
         rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
-        (R/rel).write_bytes(raw);return rel
+        (R/rel).write_bytes(raw);make_der(rel);return rel
     return i if isinstance(i,str) and re.fullmatch(r"assets/products/[\w.\-]+",i) and (R/i).exists() else None
 def clean_assets():
     """supprime les fichiers de assets/products/ que plus aucun produit n'utilise (GIF lourds inclus)"""
     try:P=json.loads(PJ.read_text("utf8"))
     except Exception:return   # products.json illisible : on ne supprime rien
     used={i for p in P for i in p.get("images",[])+[f.get("img") for f in p.get("features",[])]}
+    keep=set(used)   # + dérivés 800/120 px des photos utilisées + vidéo « même nom en .mp4 » d'une photo de fonctionnalité
+    for i in used:
+        if isinstance(i,str):keep.update(x for x in (der(i,800),der(i,120),re.sub(r"\.\w+$","",i)+".mp4") if x)
+    vids=tuple(f'{p["slug"]}-video.' for p in P)   # vidéo de la fiche produit : « <slug>-video.mp4 » et son aperçu « .jpg »
     for f in (R/"assets"/"products").glob("*"):
-        if f.is_file() and f"assets/products/{f.name}" not in used:f.unlink()
+        if f.is_file() and f"assets/products/{f.name}" not in keep and not f.name.startswith(vids):f.unlink()
 def save(b):
     P=rj(PJ,[]);old=next((p for p in P if p["slug"]==b.get("slug")),None);s=old["slug"] if old else slug(b["name_fr"])
     while not old and any(p["slug"]==s for p in P):s+="-2"

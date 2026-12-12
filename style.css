@@ -210,7 +210,7 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 .feat-img::before{content:"";position:absolute;z-index:-1;inset:clamp(14px,3.4vw,22px) 0 0 clamp(14px,3.4vw,22px);border-radius:34px;background:var(--lagoon) radial-gradient(rgba(255,246,234,.28) 1.6px,transparent 2px) 0 0/14px 14px}
 .feat:nth-child(even) .feat-img{padding:0 0 clamp(14px,3.4vw,22px) clamp(14px,3.4vw,22px)}
 .feat:nth-child(even) .feat-img::before{inset:clamp(14px,3.4vw,22px) clamp(14px,3.4vw,22px) 0 0;background:var(--coral) radial-gradient(rgba(15,30,46,.22) 1.6px,transparent 2px) 0 0/14px 14px}
-.feat-img img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:30px;background:var(--white);border:5px solid var(--white);box-shadow:0 14px 30px -12px rgba(15,30,46,.35)}
+.feat-img img,.feat-img video{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:30px;background:var(--white);border:5px solid var(--white);box-shadow:0 14px 30px -12px rgba(15,30,46,.35)}
 .feat h2{font:800 clamp(21px,5.4vw,28px)/1.35 var(--fa);color:var(--deep)}
 .feat p{margin-top:6px;font:500 clamp(16.5px,4.4vw,18.5px)/1.95 var(--fa)}
 @media(min-width:760px){
@@ -263,7 +263,7 @@ h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 
 /* clics → formulaire de commande */
 .gal-slide img{cursor:zoom-in}
-.feat-img img{cursor:pointer}
+.feat-img img,.feat-img video{cursor:pointer}
 .gal-slide .badge{pointer-events:none}
 
 /* ---------- Visionneuse photo (zoom) ---------- */
@@ -575,7 +575,7 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 .feat h2{font-size:clamp(22px,1.7vw,32px)}
 .feat p{font-size:clamp(16px,1.2vw,21px);line-height:1.95}
 .feat-img::before{border-radius:clamp(30px,2.4vw,44px)}
-.feat-img img{border-radius:clamp(26px,2.2vw,38px)}
+.feat-img img,.feat-img video{border-radius:clamp(26px,2.2vw,38px)}
 
 /* ── commande : carte « checkout » plus large ── */
 .order{padding-bottom:clamp(72px,6vw,128px)}
@@ -733,17 +733,6 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
   .pbody{padding-top:20px}
   .pdesc{padding:18px 18px;border-radius:24px;background:var(--white);box-shadow:0 12px 26px -20px rgba(15,30,46,.4),inset 0 0 0 1px rgba(15,30,46,.05);font-size:clamp(16px,4.3vw,18px);line-height:1.95}
 }
-/* écrans peu hauts : la photo ne mange pas tout l'écran */
-@media(max-width:639px) and (max-height:700px){
-  /* la photo entière rétrécit (rien n'est coupé) ; les côtés se remplissent d'un flou de la photo elle-même */
-  .gal-slide{aspect-ratio:auto;height:calc(min(100vw,45vh) + 30px);padding-bottom:30px;background:var(--white)}
-  @supports (height:1svh){.gal-slide{height:calc(min(100vw,45svh) + 30px)}}
-  .gal-slide::before{content:"";position:absolute;inset:0;background:var(--bg) center/cover;filter:blur(20px) saturate(1.1);transform:scale(1.3)}
-  .gal-slide img{position:relative;object-fit:contain}
-  .pinfo{padding-top:30px}
-  .pprice{margin-top:10px;gap:10px}
-  .pprice .btn{height:54px}
-}
 /* tablette portrait : carte centrée */
 @media(min-width:640px) and (max-width:899px){
   .pfold{padding-bottom:44px}
@@ -790,25 +779,7 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 
 /* ---------- Confirmation avant envoi (« clients sérieux ») ---------- */
 
-/* ───────── Bandeau livraison 24–48 h ───────── */
-.dlv{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:14px 0 2px;padding:14px 16px 32px 14px;border-radius:22px;background:linear-gradient(135deg,var(--deep) 0%,var(--lagoon) 100%);color:var(--cream);text-align:center;box-shadow:0 18px 30px -20px rgba(15,30,46,.85),inset 0 0 0 1.5px rgba(255,138,92,.6)}
-.dlv::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;right:-50px;top:-80px;background:radial-gradient(circle,rgba(255,138,92,.32),transparent 68%);pointer-events:none}
-.dlv-n{position:relative;flex:none;display:grid;place-items:center;align-content:center;width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,var(--coral-hi),var(--coral) 60%,#ff7442);color:var(--ink);box-shadow:0 0 0 5px rgba(255,138,92,.2)}
-.dlv-n b{font:800 17px/1 var(--f);letter-spacing:-.02em}
-.dlv-n small{font:800 10px/1 var(--f);letter-spacing:.2em;margin:3px -.2em 0 0;opacity:.85}
-.dlv-t{position:relative;flex:1;min-width:0;display:grid;gap:2px}
-.dlv-t b{font:800 clamp(15px,4.3vw,19px)/1.5 var(--fa);color:var(--cream);text-wrap:balance}
-.dlv-t small{font:600 clamp(10.5px,2.9vw,12px)/1.3 var(--f);color:var(--coral);letter-spacing:.02em}
-.dlv-road{position:absolute;left:14px;right:14px;bottom:8px;height:2px;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(255,138,92,.8) 0 9px,transparent 9px 17px)}
-.dlv-tr{position:absolute;bottom:2px;left:calc(100% - 22px);display:block;width:22px;height:22px;color:var(--coral)}
-.dlv-tr svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;background:var(--deep);border-radius:6px}
-@media(prefers-reduced-motion:no-preference){
-  .dlv-n{animation:ring 2.6s ease-out infinite}
-  .dlv-road{animation:dlvdash .7s linear infinite;background-size:17px 2px}
-  .dlv-tr{animation:dlvgo 4.2s cubic-bezier(.45,.05,.4,1) infinite}
-  .dlv-tr svg{animation:ride .5s ease-in-out infinite}
-  .dlv-t b{background:linear-gradient(100deg,var(--cream) 40%,#fff 50%,var(--cream) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:dlvshine 4.5s 1s ease-in-out infinite}
-}
+/* ───────── Livraison 24–48 h : mouvements partagés ───────── */
 @keyframes dlvdash{to{background-position:-17px 0}}
 @keyframes dlvgo{0%{left:-26px;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% + 4px);opacity:0}}
 @keyframes dlvshine{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
@@ -819,5 +790,173 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 .fm-free.dlv-f span b{margin:0;font:800 clamp(13.5px,3.8vw,15.5px)/1.45 var(--fa);color:var(--cream)}
 .fm-free.dlv-f span small{font:600 11px/1.3 var(--f);color:var(--coral)}
 @media(prefers-reduced-motion:no-preference){.fm-free.dlv-f svg{animation:ride .6s ease-in-out infinite}}
-@media(min-width:900px){.dlv{padding:16px 20px 26px 16px}.dlv-n{width:76px;height:76px}.dlv-n b{font-size:19px}}
-@media(max-width:350px){.dlv{gap:10px;padding-left:10px}.dlv-n{width:56px;height:56px}.dlv-n b{font-size:14.5px}}
+
+
+/* ═════════════════════════════════════════════════════════════════════════
+   v3 — bandeau livraison fin · galerie fluide · première vue complète ·
+        signature du site · page « merci » avec horaires de confirmation
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* ── bandeau livraison : une seule ligne fine sous l'en-tête ── */
+.dstrip{position:relative;z-index:2;overflow:hidden;color:var(--cream);background:linear-gradient(90deg,var(--lagoon) 0%,#2b5a7c 50%,var(--lagoon) 100%);box-shadow:inset 0 1px 0 rgba(255,246,234,.1)}
+.ds-in{display:flex;align-items:center;justify-content:center;gap:8px;padding:5px var(--pad) 8px;white-space:nowrap}
+.ds-ck{flex:none;width:18px;height:18px;fill:none;stroke:var(--coral);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ds-h{transform-origin:12px 12px}
+.ds-in b{font:800 clamp(12.5px,3.7vw,15px)/1.45 var(--fa);color:var(--cream)}
+.ds-in i{flex:none;width:4px;height:4px;border-radius:50%;background:var(--coral)}
+.ds-in small{font:700 clamp(10px,2.9vw,12px)/1 var(--f);color:var(--coral);letter-spacing:.02em}
+.ds-road{position:absolute;left:0;right:0;bottom:0;height:2px;background:repeating-linear-gradient(90deg,rgba(255,138,92,.85) 0 8px,transparent 8px 16px);background-size:16px 2px}
+@keyframes dshand{to{transform:rotate(360deg)}}
+@keyframes dsroad{to{background-position:-16px 0}}
+@media(prefers-reduced-motion:no-preference){
+  .ds-h{animation:dshand 6s linear infinite}
+  .ds-road{animation:dsroad .7s linear infinite}
+  .ds-in b{background:linear-gradient(100deg,var(--cream) 40%,#fff 50%,var(--cream) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:dlvshine 4.5s 1s ease-in-out infinite}
+}
+@media(max-width:350px){.ds-in{gap:6px}.ds-in i,.ds-in small{display:none}}
+@media(min-width:900px){.ds-in{padding-block:8px 11px}.ds-ck{width:22px;height:22px}.ds-in b{font-size:clamp(15px,1.1vw,19px)}.ds-in small{font-size:clamp(12px,.9vw,15px)}}
+
+/* ── galerie : points, fond flou, transitions ── */
+.gal-track.gl{scroll-snap-type:none!important}
+.gal-slide img{will-change:transform,opacity}
+@media(max-width:899px){
+  .gal-dots{bottom:4px;gap:6px;padding:9px 12px}
+  .gal-dots button{width:6px;height:6px;background:rgba(23,43,61,.2);transition:width .3s cubic-bezier(.2,.7,.2,1),background .3s}
+  .gal-dots button[aria-current=true]{width:22px}
+  .gal-dots button::after{inset:-12px -4px}
+}
+
+/* ═════ TÉLÉPHONE (≤ 639px) : photos + prix + bouton visibles d'emblée, sans défiler ═════
+   la hauteur de la photo s'adapte à l'écran (app.js mesure et règle --gh) ;
+   la photo entière reste visible, les côtés se remplissent d'un flou d'elle-même */
+@media(max-width:639px){
+  .top-in{padding-block:7px}
+  .top .ic-btn{width:34px;height:34px}.top .ic-btn svg{width:18px;height:18px}
+  .fchip{height:34px}
+  .gal{--gh:clamp(220px,calc(100vh - 262px),100vw)}
+  @supports (height:1svh){.gal{--gh:clamp(220px,calc(100svh - 262px),100vw)}}
+  .gal-slide{aspect-ratio:auto;height:var(--gh);background:#efeaf5}
+  .gal-slide::before{content:"";position:absolute;inset:0;background:var(--bg) center/cover;filter:blur(22px) saturate(1.15);transform:scale(1.3)}
+  .gal-slide img{position:relative;object-fit:contain}
+  .gal-slide .badge{top:14px;left:12px;padding:7px 12px 7px 14px;font-size:12px}
+  .gal-count{top:12px;right:12px;height:26px;padding:0 11px;font-size:11.5px}
+  .pinfo{margin-top:-22px;padding:28px var(--pad) 12px;border-radius:26px 26px 0 0}
+  .pinfo h1{font-size:clamp(20px,5.7vw,25px);line-height:1.2}
+  .pinfo .ar{margin-top:1px;font-size:clamp(14.5px,4.2vw,19px);line-height:1.4}
+  .pprice{gap:9px;margin-top:6px}
+  .pprice b{font-size:clamp(32px,9.4vw,40px)}
+  .pprice s{font-size:clamp(14px,4vw,18px)}
+  .off{font-size:12px;padding:4px 9px}
+  .pprice .btn{height:52px;font-size:clamp(14.5px,4.3vw,17px)}
+  .pprice .btn .btn-go{width:34px;height:34px}
+  .tchips{margin-top:12px}
+  .pbody{padding-top:14px}
+}
+
+/* ── signature du site (pied de page) ── */
+.sig{flex:1 0 100%;display:grid;justify-items:center;gap:1px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font:500 12px/1.7 var(--f);color:rgba(255,246,234,.68);text-align:center}
+.sig a{color:var(--coral);font-weight:700;letter-spacing:.01em}
+.sig a:hover{text-decoration:underline;text-underline-offset:3px}
+.sig .sig-ar{font:600 12px/1.7 var(--fa)}
+.sig .sig-l{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}
+.sig .sig-l>*+*::before{content:"·";margin-right:8px;opacity:.6}
+.ft-s{flex-wrap:wrap}
+.hf-in .sig{margin-top:6px}
+
+/* ── page « merci » : horaires de confirmation ── */
+.mx-hrs{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:3px 11px 3px 9px;border-radius:99px;background:rgba(33,68,94,.09);font:700 12px/1.5 var(--fa);color:var(--deep)}
+.mx-hrs svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--coral-ink);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.mx-late{display:flex;direction:rtl;align-items:center;gap:11px;padding:10px 13px;border-radius:16px;background:linear-gradient(135deg,rgba(255,138,92,.26),rgba(255,138,92,.12));box-shadow:inset 0 0 0 1.5px rgba(255,138,92,.75)}
+.mx-late[hidden]{display:none}
+.mx-late svg{flex:none;width:34px;height:34px;padding:7px;border-radius:50%;background:var(--coral);fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mx-late div{flex:1;min-width:0}
+.mx-late b{display:block;font:800 14.5px/1.6 var(--fa);color:var(--deep)}
+.mx-late small{display:block;direction:ltr;text-align:left;margin-top:1px;font:600 11.5px/1.4 var(--f);color:var(--lagoon)}
+@media(prefers-reduced-motion:no-preference){.mx-late:not([hidden]){animation:up .55s .15s cubic-bezier(.2,.7,.2,1) backwards}}
+@media(min-width:1024px){.mx-late{grid-column:1/-1;max-width:760px;justify-self:center;padding:14px 20px}.mx-late b{font-size:17px}.mx-late small{font-size:13px}.mx-hrs{font-size:13px}}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   v4 — ambiance visuelle : aurore, bulles, mise au point, confettis, progression
+   (aucun texte modifié ; tout est coupé si « réduire les animations » est activé)
+   ═════════════════════════════════════════════════════════════════════════ */
+@media(prefers-reduced-motion:no-preference){
+/* aurore lente derrière les bandeaux marine */
+.pfold::before,.mx-hero::before,.hd::after,.hf-in::before{content:"";position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(40% 35% at 20% 30%,rgba(255,138,92,.20),transparent 70%),radial-gradient(38% 40% at 80% 70%,rgba(70,130,180,.26),transparent 70%);animation:aurora 16s ease-in-out infinite alternate}
+.pfold>*,.mx-hero>*{position:relative;z-index:1}
+.pfold>.pfold-wave,.mx-hero>.pfold-wave{position:absolute}
+.hd,.hf-in{overflow:hidden}
+.hd>*,.hf-in>*{position:relative;z-index:1}
+@keyframes aurora{0%{transform:translate3d(-4%,-3%,0) scale(1)}100%{transform:translate3d(5%,4%,0) scale(1.15)}}
+
+/* bulles de savon qui montent (clin d'œil à la machine) */
+.bub{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bub i{position:absolute;bottom:-40px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.65),rgba(255,255,255,.08) 42%,rgba(255,246,234,.05) 70%);box-shadow:inset 0 0 0 1px rgba(255,246,234,.28);opacity:0;animation:bubup var(--d) var(--w) linear infinite;animation-play-state:paused}
+.bub.on i{animation-play-state:running}
+@keyframes bubup{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}12%{opacity:.85}50%{transform:translate3d(var(--dx),-45vh,0) scale(1)}90%{opacity:.5}100%{transform:translate3d(calc(var(--dx) * -.6),-95vh,0) scale(1.08);opacity:0}}
+.order,.ft,.hf,.mx-hero,.hd{position:relative}
+.order>:not(.bub),.ft>:not(.bub):not(.sig),.mx-hero>:not(.bub){position:relative;z-index:1}
+.order>.wave{position:relative}
+
+/* mise au point cinématographique : la photo passe du flou au net, avec un reflet qui la traverse */
+.fx .feat-img img,.fx .feat-img video{filter:blur(12px) saturate(.8);transform:scale(1.07);opacity:.0;transition:filter 1.1s cubic-bezier(.2,.7,.2,1),transform 1.3s cubic-bezier(.2,.7,.2,1),opacity .9s}
+.fx .feat.lit .feat-img img,.fx .feat.lit .feat-img video{filter:none;transform:none;opacity:1}
+.feat-img{overflow:visible}
+.fx .feat-img::after{content:"";position:absolute;z-index:2;inset:0 clamp(14px,3.4vw,22px) clamp(14px,3.4vw,22px) 0;border-radius:30px;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%);transform:translateX(-120%);pointer-events:none}
+.feat:nth-child(even) .feat-img::after{inset:0 0 clamp(14px,3.4vw,22px) clamp(14px,3.4vw,22px)}
+.fx .feat.lit .feat-img::after{animation:sheen 1.6s .5s ease-out 1 forwards}
+@keyframes sheen{to{transform:translateX(120%)}}
+.fx .feat.lit .feat-img::before{animation:floaty 7s ease-in-out infinite alternate}
+@keyframes floaty{to{transform:translate3d(0,6px,0)}}
+.fx .feat-n,.fx .feat h2,.fx .feat p{opacity:0;transform:translateY(12px);transition:opacity .8s .25s,transform .8s .25s cubic-bezier(.2,.7,.2,1)}
+.fx .feat h2{transition-delay:.35s}.fx .feat p{transition-delay:.45s}
+.fx .feat.lit .feat-n,.fx .feat.lit h2,.fx .feat.lit p{opacity:1;transform:none}
+
+/* page « merci » : coche dessinée, halo, confettis */
+.mx-ok path{stroke-dasharray:26;stroke-dashoffset:26;animation:draw .6s .25s ease-out forwards}
+.mx-ok{animation:okpop .6s cubic-bezier(.2,1.4,.4,1) backwards,okring 2.4s 1s ease-out infinite}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes okpop{from{transform:scale(.3);opacity:0}}
+@keyframes okring{0%{box-shadow:0 0 0 6px rgba(255,138,92,.28)}100%{box-shadow:0 0 0 24px rgba(255,138,92,0)}}
+.cf{position:fixed;top:-14px;left:var(--x);z-index:60;width:var(--s);height:calc(var(--s) * 1.6);background:var(--c);border-radius:2px;pointer-events:none;animation:cfall var(--d) var(--w) cubic-bezier(.3,.1,.5,1) forwards}
+@keyframes cfall{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--dx),108vh,0) rotate(var(--r))}}
+
+/* ligne de progression de lecture */
+.sp{position:fixed;top:0;left:0;right:0;height:3px;z-index:70;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--coral),#ffc7a8);box-shadow:0 0 10px rgba(255,138,92,.8);pointer-events:none}
+}
+
+/* ───────── Vidéo du produit (sous la description) ─────────
+   cadre dans le même style que les photos des avantages ; format vertical, étroit : la page garde son rythme */
+.pvid .sec-h{margin-top:clamp(30px,6vw,56px)}
+.pvid .sec-h b svg{width:13px;height:13px;margin-left:2px;fill:currentColor;stroke:none}
+.pvid-fr{position:relative;isolation:isolate;width:min(100%,284px);margin:clamp(22px,4vw,32px) auto 0;padding:0 clamp(14px,3.4vw,22px) clamp(14px,3.4vw,22px) 0}
+.pvid-fr::before{content:"";position:absolute;z-index:-1;inset:clamp(14px,3.4vw,22px) 0 0 clamp(14px,3.4vw,22px);border-radius:34px;background:var(--lagoon) radial-gradient(rgba(255,246,234,.28) 1.6px,transparent 2px) 0 0/14px 14px}
+.pvid-fr video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:30px;background:var(--deep);border:5px solid var(--white);box-shadow:0 14px 30px -12px rgba(15,30,46,.35);cursor:pointer}
+.pvid-b{position:absolute;z-index:2;inset:0 clamp(14px,3.4vw,22px) clamp(14px,3.4vw,22px) 0;margin:auto;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:rgba(15,30,46,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;display:none;place-items:center;cursor:pointer}
+.pvid-b svg{width:28px;height:28px;margin-left:3px;fill:currentColor;stroke:none}
+.pvid-fr.is-paused .pvid-b{display:grid}
+@media(min-width:1024px){.pvid-fr{width:min(100%,320px)}}
+
+/* ───────── Envoi impossible : la commande est gardée, on propose WhatsApp / réessayer ───────── */
+.fm-warn[hidden]{display:none}
+.fm-fail{align-items:flex-start}
+.fm-fail>svg{margin-top:3px}
+.fm-warn.fm-fail p{font:700 14px/1.8 var(--fa)}
+.fm-fail small{display:block;margin-top:4px;font:500 11.5px/1.5 var(--f);opacity:.85;text-align:left}
+.ff-act{display:grid;gap:6px;margin-top:10px}
+.fm .ff-act .btn{height:46px;font-size:15px;white-space:normal;text-align:center}
+.fm-fail .btn svg{flex:none;width:20px;height:20px;fill:currentColor}
+.ff-r{height:38px;border:0;background:transparent;color:inherit;font:700 13.5px var(--f);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ff-r:disabled{opacity:.5;cursor:wait}
+.mx-help{margin-top:2px}
+
+/* ═════════ Correctifs v5 : bande vide à droite + fluidité sur téléphone ═════════ */
+/* 1) Les lueurs (::before « aurore », inset:-20 %) dépassaient de ces bandeaux et élargissaient la page :
+      d'où la bande vide à droite et le zoom-arrière / le tremblement latéral sur mobile. On les coupe à l'intérieur. */
+.hf,.pfold,.mx-hero{overflow:hidden}
+/* 2) Téléphone / tablette : on retire seulement les effets qui re-dessinent l'écran à chaque image
+      (lueur animée plein-bandeau, flou des photos, reflet du texte « livraison »). Le rendu final reste identique. */
+@media(max-width:899px){
+  .pfold::before,.mx-hero::before,.hd::after,.hf-in::before{animation:none}
+  .fx .feat-img img,.fx .feat-img video{filter:none}
+  .ds-in b{animation:none}
+}

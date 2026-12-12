@@ -42,7 +42,20 @@ function doPost(e){
   if(s.getMaxColumns()<HEAD.length) s.insertColumnsAfter(s.getMaxColumns(),HEAD.length-s.getMaxColumns());
   const h=s.getRange(1,1,1,HEAD.length);
   if(h.getValues()[0].join("|")!==HEAD.join("|")) h.setValues([HEAD]);
-  const id="K"+Utilities.formatDate(new Date(),ss.getSpreadsheetTimeZone(),"yyMMdd")+Math.random().toString(36).slice(2,6).toUpperCase();
-  s.appendRow([p.date,p.produit,p.prix,safe(p.nom),"'"+p.tel,safe(p.adr),"Nouveau",safe(p.ville),id,safe(p.sku),parseInt(p.qte,10)||1,Number(p.prix)||0]);
+  // Le site envoie un identifiant de commande (oid). Si le réseau coupe et que le site renvoie la même commande,
+  // on la reconnaît ici et on ne l'ajoute pas deux fois. Sans oid (ancien site) : identifiant généré comme avant.
+  const oid=/^K\d{6}[A-Z0-9]{6}$/.test(String(p.oid||""))?p.oid:"";
+  const lock=LockService.getScriptLock(); let locked=false;
+  try{ lock.waitLock(20000); locked=true; }catch(err){}   // sans verrou on continue quand même : mieux vaut un doublon qu'une commande perdue
+  try{
+    const n=s.getLastRow();
+    if(oid && n>1){
+      const from=Math.max(2,n-399);
+      if(s.getRange(from,9,n-from+1,1).getValues().some(r=>String(r[0])===oid)) return ContentService.createTextOutput("ok");   // déjà reçue
+    }
+    const id=oid||("K"+Utilities.formatDate(new Date(),ss.getSpreadsheetTimeZone(),"yyMMdd")+Math.random().toString(36).slice(2,6).toUpperCase());
+    s.appendRow([p.date,p.produit,p.prix,safe(p.nom),"'"+p.tel,safe(p.adr),"Nouveau",safe(p.ville),id,safe(p.sku),parseInt(p.qte,10)||1,Number(p.prix)||0]);
+    SpreadsheetApp.flush();
+  }finally{ if(locked) lock.releaseLock(); }
   return ContentService.createTextOutput("ok");
 }
