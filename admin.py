@@ -397,14 +397,22 @@ def save(b):
     p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in CATS else "gadgets","updated":dt.date.today().isoformat()}
     if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
     wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);clean_assets();rebuild();return {"ok":True,"slug":s}
-def git(*a):
-    r=subprocess.run(["git",*a],cwd=R,capture_output=True,text=True);return r.returncode,(r.stdout+r.stderr).strip()
+def git(*a,t=300):
+    try:r=subprocess.run(["git",*a],cwd=R,capture_output=True,text=True,timeout=t)
+    except subprocess.TimeoutExpired:return 1,"git: delai depasse ("+str(t)+" s)"
+    return r.returncode,(r.stdout+r.stderr).strip()
+# Le 408 de GitHub = l'envoi est trop lent / la connexion decroche. HTTP/1.1 + gros buffer + reessais.
+PUSH_CFG=["-c","http.version=HTTP/1.1","-c","http.postBuffer=524288000","-c","http.lowSpeedLimit=1000","-c","http.lowSpeedTime=90"]
 def publish():
     git("add","-A");rc,_=git("diff","--cached","--quiet");log=[]
     if rc:
         rc,o=git("commit","-m","Kaleno admin: update");log.append(o)
         if rc:return {"ok":False,"log":o}
-    rc,o=git("push");log.append(o);return {"ok":rc==0,"log":"\n".join(log)}
+    for n in range(1,5):
+        rc,o=git(*PUSH_CFG,"push",t=240);log.append(("[essai %d] "%n)+o)
+        if rc==0:break
+        if n<4:time.sleep(4*n)
+    return {"ok":rc==0,"log":"\n".join(log)}
 UA={"User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36","Accept-Language":"en-US,en;q=0.9,fr;q=0.8"}
 GIF_MAX=8*1024*1024
 GIF_RE=re.compile(r"\.gif(\?|#|/|$)",re.I)
