@@ -969,3 +969,9 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 .mx-more .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:700px){.mx-more .grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:1024px){.mx-more{grid-column:1/-1}.mx-more h2{font-size:20px}.mx-more .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.mx-more .card h3{font-size:14px;margin:12px 8px 0}}
+
+/* ───── produit épuisé ───── */
+.badge.out{background:#5b7083;color:#fff}
+.btn.btn-out,.stk.is-out .btn{background:#cfd6dc;color:#34424f;box-shadow:none;animation:none}
+.card.is-out .card-img img{filter:grayscale(.75)}
+.fm-out{text-align:center;display:grid;gap:10px;justify-items:center}

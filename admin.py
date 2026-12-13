@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """Kaleno admin (local). Run: python3 admin.py  ->  http://127.0.0.1:8766"""
-import base64,hashlib,html,json,os,re,secrets,shutil,subprocess,time,unicodedata,datetime as dt
+import base64,hashlib,html,json,os,re,secrets,shutil,subprocess,sys,threading,time,unicodedata,datetime as dt
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import urllib.request,urllib.parse,urllib.error
 from urllib.parse import urljoin,urlparse
+import importer as IM
 R=Path(__file__).resolve().parent;PJ=R/"products.json";CF=R/"config.json";TOKEN=secrets.token_urlsafe(16)
 def rj(p,d):
     try:return json.loads(p.read_text("utf8"))
     except Exception:return d
-def wj(p,d):p.write_text(json.dumps(d,ensure_ascii=False,indent=1),"utf8")
+def wj(p,d):   # écriture atomique : jamais de fichier à moitié écrit
+    t=p.with_name(p.name+".tmp");t.write_text(json.dumps(d,ensure_ascii=False,indent=1),"utf8");os.replace(t,p)
+IM.setup(R,sys.modules[__name__])
 def slug(s):
     s=unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+","-",s).strip("-")[:60] or "produit"
 WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.16-.48-.29z"/></svg>'
 TRUCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>'
-CATS=("gadgets","cosmetique","complements","bien-etre")
+def cat_keys():return [c["key"] for c in IM.cats()]   # source unique : categories.json
 TPLS=(1,2,3,4,5,6)   # modèles de page produit : 3 = design d'origine (par défaut) ; 1,2,4,5,6 = tpl.css
 def tpl_of(v):
     try:v=int(v)
@@ -121,6 +124,7 @@ GF=Path.home()/".kaleno-goatcounter-token"   # token API : hors du dépôt, jama
 A_START="/* ANALYTICS-START: ajouté par admin.py depuis Réglages - ne pas modifier à la main */"
 A_END="/* ANALYTICS-END */"
 ANALYTICS_JS=r"""(function(){
+  if(window.KPV)return;   /* aperçu local : aucune statistique */
   var CODE=@@CODE@@;
   /* page produit /p/<slug>/ -> « slug » ; accueil et autres -> « accueil » */
   var m=location.pathname.match(/\/p\/([^\/]+)/),slug=m?m[1]:"accueil";
@@ -256,8 +260,8 @@ def page(p,c):
     tplcss=f'<link rel="stylesheet" href="{u}tpl.css?v={tplver()}">' if (tn,tt,td)!=(3,3,3) else "";tplcls=f" tpl tpl-{tn}" if tn!=3 else ""
     badge='<span class="badge">PROMO</span>' if off else ""
     # يختار المتصفح التصميم حسب الجهاز قبل رسم الصفحة (اللمس + أصغر ضلع للشاشة، وإلا عرض النافذة)
-    devjs=('<script>(function(c,b){function f(){var w=innerWidth,t=matchMedia("(pointer:coarse)").matches,'
-           'n=c[(t?Math.min(screen.width,screen.height)<600:w<600)?0:(t||w<1024)?1:2];'
+    devjs=('<script>(function(c,b){function f(){var w=innerWidth,k=window.name.indexOf("kpreview-")===0&&window.name.slice(9),t=matchMedia("(pointer:coarse)").matches,'
+           'n=c[k?{s:0,p:0,t:1,d:2}[k]:(t?Math.min(screen.width,screen.height)<600:w<600)?0:(t||w<1024)?1:2];'
            'b.classList.remove("tpl","tpl-1","tpl-2","tpl-4","tpl-5","tpl-6");if(n!=3)b.classList.add("tpl","tpl-"+n)}'
            f'f();addEventListener("resize",f)}})([{tn},{tt},{td}],document.body)</script>') if multi else ""
     GS="(max-width:899px) 100vw,(max-width:1400px) 45vw,640px"   # largeur réelle de la photo : le navigateur choisit 800 px ou l'original
@@ -314,7 +318,7 @@ def page(p,c):
         "offers":{"@type":"Offer","priceCurrency":"MAD","price":price,"availability":"https://schema.org/InStock","url":f'{S}/p/{p["slug"]}/',"shippingDetails":{"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":0,"currency":"MAD"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"MA"}}}},ensure_ascii=False)
     d155=e(desc[:155])
     wave_top='<svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg>'
-    return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    out_html=f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{n} — Kaleno</title><meta name="description" content="{d155}"><meta name="theme-color" content="#172b3d"><link rel="canonical" href="{S}/p/{p["slug"]}/">
 <meta property="og:type" content="product"><meta property="og:title" content="{n}"><meta property="og:description" content="{d155}"><meta property="og:url" content="{S}/p/{p["slug"]}/"><meta property="og:image" content="{S}/{cv}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{u}assets/icon.png"><link rel="apple-touch-icon" href="{u}assets/icon.png">{preload}
@@ -345,6 +349,18 @@ def page(p,c):
 <footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p>{sig(c)}</footer>
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
+    return soldout(out_html,wad) if p.get("out") else out_html
+def soldout(h,wad):
+    """produit épuisé : le formulaire devient un avis, boutons gris, badge « نافد » (les autres pages ne changent pas)"""
+    sh=re.search(r'<form class="fm" id="of" data-sheet="([^"]*)"',h);sh=sh.group(1) if sh else ""
+    note=(f'<div class="fm fm-out" data-sheet="{sh}"><h2 id="order">Rupture de stock <span class="ar" dir="rtl">نفد من المخزون</span></h2>'
+          f'<p dir="rtl">هذا المنتج غير متوفر حالياً. راسلنا على واتساب لنخبرك عند عودته.</p><p>Produit momentanément indisponible.</p>'
+          f'<a class="btn" href="https://wa.me/{wad}">WhatsApp</a></div>')
+    h=re.sub(r'<form class="fm" id="of".*?</form>',lambda m:note,h,count=1,flags=re.S)
+    h=re.sub(r'(<figure class="gal-slide"[^>]*>)(?:<span class="badge">PROMO</span>)?',lambda m:m.group(1)+'<span class="badge out">نافد</span>',h,count=1)
+    h=h.replace('<span>Commander / اطلب الآن</span>','<span>نافد حالياً / Épuisé</span>').replace('>Commander / اطلب الآن</a>','>نافد حالياً / Épuisé</a>')
+    h=h.replace('class="btn" id="cta"','class="btn btn-out" id="cta"').replace('class="btn av-cta"','class="btn av-cta btn-out"').replace('<div class="stk">','<div class="stk is-out">')
+    return h.replace("https://schema.org/InStock","https://schema.org/OutOfStock")
 HRS_AR=f'<br><span class="mx-hrs">{CLOCK_S}<span>التأكيد من 10 صباحاً إلى 7 مساءً</span></span>'
 def merci(c):
     e=html.escape;V=ver();wa=c["whatsapp"];show=fmt_phone(wa)
@@ -367,8 +383,23 @@ def merci(c):
 <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></main>
 <footer class="ft ft-s"><img class="ft-logo" src="../assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p>{sig(c)}</footer>
 <script src="../app.js?v={V}"></script></body></html>'''
+def catlist(P):
+    """la liste des catégories de l'accueil suit categories.json (les nouvelles n'apparaissent qu'avec un produit publié)"""
+    f=R/"index.html"
+    if not f.exists():return
+    used={p.get("category") for p in P};q=lambda x:html.escape(str(x),quote=False)
+    def li(k):
+        ic=(f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{k["icon"]}"/></svg>' if k.get("icon") else
+            f'<span aria-hidden="true" style="flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:rgba(255,138,92,.18);font-size:18px">{q(k.get("emoji",""))}</span>')
+        return (f'   <li role="presentation"><button class="cat-opt" type="button" role="option" data-c="{k["key"]}" aria-selected="false">{ic}'
+                f'<span class="nm">{q(k["fr"])}<small dir="rtl">{q(k["ar"])}</small></span><span class="n"></span></button></li>')
+    L="\n".join(li(k) for k in IM.cats() if k.get("always") or k["key"] in used)
+    t=f.read_text("utf8")
+    n=re.sub(r'(<ul class="cat-list" id="catlist"[^>]*>\n[^\n]*data-c="all"[^\n]*\n).*?(\n[ \t]*</ul>)',lambda m:m.group(1)+L+m.group(2),t,count=1,flags=re.S)
+    if n!=t:f.write_text(n,"utf8")
 def rebuild():
-    c,P=rj(CF,{}),rj(PJ,[]);apply_tracking(c);bump_index();(R/"p").mkdir(exist_ok=True);keep={p["slug"] for p in P}
+    c,P=rj(CF,{}),IM.products();apply_tracking(c);catlist(P);bump_index();(R/"p").mkdir(exist_ok=True);keep={p["slug"] for p in P}
+    if not (R/"categories.json").exists():wj(R/"categories.json",IM.cats())
     for p in P:
         for i in list(p.get("images",[]))+[f.get("img") for f in p.get("features",[])]:make_der(i)
     for d in (R/"p").iterdir():
@@ -380,15 +411,15 @@ def rebuild():
     urls=[(S+"/",t)]+[(f'{S}/p/{p["slug"]}/',p.get("updated",t)) for p in P]
     (R/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"  <url>\n    <loc>{l}</loc>\n    <lastmod>{m}</lastmod>\n  </url>\n" for l,m in urls)+"</urlset>\n","utf8")
     (R/"robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {S}/sitemap.xml\n")
-def store(s,i):
+def store(s,i,base="assets/products/"):
     """data-URL -> fichier assets/products/ (chemin relatif) · chemin déjà publié conservé · sinon None"""
     m=re.match(r"data:image/(jpeg|png|webp|gif);base64,(.+)$",i or "",re.S) if isinstance(i,str) else None
     if m:
         raw=base64.b64decode(m.group(2))
         if m.group(1)=="gif" and raw[:3]!=b"GIF":return None
-        rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
-        (R/rel).write_bytes(raw);make_der(rel);return rel
-    return i if isinstance(i,str) and re.fullmatch(r"assets/products/[\w.\-]+",i) and (R/i).exists() else None
+        rel=f"{base}{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
+        (R/base).mkdir(parents=True,exist_ok=True);(R/rel).write_bytes(raw);make_der(rel);return rel
+    return i if isinstance(i,str) and re.fullmatch(r"assets/products/(?:_draft/)?[\w.\-]+",i) and (R/i).exists() else None
 def ffbin():
     """ffmpeg : dans le PATH, sinon fourni par le paquet Python « imageio-ffmpeg » (pip install imageio-ffmpeg : marche aussi sur les Mac Intel sans Homebrew), sinon un fichier « ffmpeg » posé à côté de admin.py"""
     f=shutil.which("ffmpeg")
@@ -453,14 +484,15 @@ def clean_assets():
     for f in (R/"assets"/"products").glob("*"):
         if f.is_file() and f"assets/products/{f.name}" not in keep and not f.name.startswith(vids):f.unlink()
 def save(b):
-    P=rj(PJ,[]);old=next((p for p in P if p["slug"]==b.get("slug")),None);s=old["slug"] if old else slug(b["name_fr"])
-    while not old and any(p["slug"]==s for p in P):s+="-2"
-    out=[x for x in (store(s,i) for i in b["images"]) if x]
+    P,D=IM.products(),IM.drafts();old=next((p for p in P+D if p["slug"]==b.get("slug")),None);s=old["slug"] if old else slug(b["name_fr"])
+    while not old and any(p["slug"]==s for p in P+D):s+="-2"
+    isd=any(p["slug"]==s for p in D);base=IM.DRAFT if isd else "assets/products/"   # un brouillon reste dans _draft (hors git)
+    out=[x for x in (store(s,i,base) for i in b["images"]) if x]
     feats=[]
     for f in b.get("features",[]):
         t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
         if not t and not d:continue
-        g={"t":t,"d":d};im=store(s,f.get("img"));vd=f.get("vid")
+        g={"t":t,"d":d};im=store(s,f.get("img"),base);vd=f.get("vid")
         if isinstance(vd,str) and vd.startswith("data:"):   # nouvelle vidéo pour cette fonctionnalité
             raw=vid_raw(vd)
             if raw is None:return {"ok":False,"err":"ملف الفيديو غير صالح."}
@@ -468,26 +500,33 @@ def save(b):
             except ValueError as x:return {"ok":False,"err":str(x)}
             if not im:
                 if not (R/j).exists():return {"ok":False,"err":"أضف صورة لهذه الميزة (تعذر استخراج صورة من الفيديو)."}
-                im=f"assets/products/{s}-{Path(j).stem}.jpg";shutil.copyfile(R/j,R/im);make_der(im)
+                im=f"{base}{s}-{Path(j).stem}.jpg";shutil.copyfile(R/j,R/im);make_der(im)
             shutil.copyfile(R/m,R/(re.sub(r"\.\w+$","",im)+".mp4"))
-        elif isinstance(vd,str) and im and re.fullmatch(r"assets/products/[\w.\-]+\.mp4",vd) and (R/vd).exists():   # vidéo déjà publiée : elle suit la photo
+        elif isinstance(vd,str) and im and re.fullmatch(r"assets/products/(?:_draft/)?[\w.\-]+\.mp4",vd) and (R/vd).exists():   # vidéo déjà publiée : elle suit la photo
             tg=re.sub(r"\.\w+$","",im)+".mp4"
             if tg!=vd:shutil.copyfile(R/vd,R/tg)
         elif vd=="" and im:vdel(re.sub(r"\.\w+$","",im)+".mp4")   # vidéo retirée
         if im:g["img"]=im
         feats.append(g)
-    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in CATS else "gadgets","tpl":tpl_of(b.get("tpl",old.get("tpl",3) if old else 3)),"updated":dt.date.today().isoformat()}
+    p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in cat_keys() else "gadgets","tpl":tpl_of(b.get("tpl",old.get("tpl",3) if old else 3)),"updated":dt.date.today().isoformat()}
     for k in ("tpl_t","tpl_d"):p[k]=tpl_of(b.get(k,(old or {}).get(k,p["tpl"])))
-    if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
+    if b.get("out",(old or {}).get("out")):p["out"]=True
+    if not p["name_fr"] or (not isd and (not p["price"] or not out)):return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
     vd=b.get("video")
     if isinstance(vd,str) and vd.startswith("data:"):   # vidéo du produit : allégée, puis « <slug>-video.mp4 » (+ aperçu .jpg)
         raw=vid_raw(vd)
         if raw is None:return {"ok":False,"err":"ملف الفيديو غير صالح."}
         try:m,j=vsave(raw,"_preview")
         except ValueError as x:return {"ok":False,"err":str(x)}
-        shutil.copyfile(R/m,R/f"assets/products/{s}-video.mp4")
-        if (R/j).exists():shutil.copyfile(R/j,R/f"assets/products/{s}-video.jpg")
-    elif vd=="":vdel(f"assets/products/{s}-video.mp4",f"assets/products/{s}-video.jpg")
+        shutil.copyfile(R/m,R/f"{base}{s}-video.mp4")
+        if (R/j).exists():shutil.copyfile(R/j,R/f"{base}{s}-video.jpg")
+    elif vd=="":vdel(f"{base}{s}-video.mp4",f"{base}{s}-video.jpg")
+    V=IM.priv();cost=IM.num(b.get("cost"))
+    if s in V or cost:
+        v=V.setdefault(s,{"sku":p["sku"],"aliases":[x for x in [IM.sku_ok(p["sku"])] if x]})
+        if "cost" in b:v["cost"]=IM.nice(cost)
+        IM.ensure_ignore();IM.write(IM.PV()/"shipeh.json",V)
+    if isd:IM.write(IM.PV()/"drafts.json",[p if x["slug"]==s else x for x in D]);IM.clean_drafts();return {"ok":True,"slug":s,"draft":True}
     wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);clean_assets();rebuild();return {"ok":True,"slug":s}
 DRAFTS={}
 def pstore(i):
@@ -510,7 +549,7 @@ def draft(b):
         try:
             raw=vid_raw(vd)
             if raw is not None:m,j=vsave(raw,"_preview")
-            elif isinstance(vd,str) and re.fullmatch(r"assets/products/[\w.\-]+\.mp4",vd) and (R/vd).exists():m=vd
+            elif isinstance(vd,str) and re.fullmatch(r"assets/products/(?:_draft/)?[\w.\-]+\.mp4",vd) and (R/vd).exists():m=vd
         except ValueError as x:return {"ok":False,"err":str(x)}
         if m:   # la vidéo est copiée à côté d'une copie de la photo, dans _preview : rien n'est écrit près des vrais fichiers
             src=im if im and not is_gif(im) else (j if j and (R/j).exists() else None)
@@ -527,7 +566,7 @@ def draft(b):
     try:
         raw=vid_raw(vd)
         if raw is not None:m,j=vsave(raw,"_preview");pv={"_v":m,"_vp":j}
-        elif isinstance(vd,str) and re.fullmatch(r"assets/products/[\w.\-]+\.mp4",vd) and (R/vd).exists():pv={"_v":vd,"_vp":vd[:-4]+".jpg"}
+        elif isinstance(vd,str) and re.fullmatch(r"assets/products/(?:_draft/)?[\w.\-]+\.mp4",vd) and (R/vd).exists():pv={"_v":vd,"_vp":vd[:-4]+".jpg"}
     except ValueError as x:return {"ok":False,"err":str(x)}
     p={**pv,"slug":"_pv","sku":"","name_fr":(b.get("name_fr") or "").strip() or "Nom du produit","name_ar":(b.get("name_ar") or "").strip() or "اسم المنتج","price":price,"old_price":old,"images":out,"features":feats,"desc":(b.get("desc") or "").strip() or "وصف المنتج يظهر هنا.","category":"gadgets","tpl":3}
     did=secrets.token_hex(6);DRAFTS.clear();DRAFTS[did]=p;return {"ok":True,"id":did}
@@ -541,7 +580,11 @@ def preview_html(did,t):
 def git(*a):
     r=subprocess.run(["git",*a],cwd=R,capture_output=True,text=True);return r.returncode,(r.stdout+r.stderr).strip()
 def publish():
-    git("add","-A");rc,_=git("diff","--cached","--quiet");log=[]
+    IM.ensure_ignore();git("add","-A")
+    _,names=git("diff","--cached","--name-only","--diff-filter=d")
+    if any(n.startswith(IM.IGNORE) for n in names.split("\n")):   # garde-fou : rien de privé ne part en ligne
+        git("reset","-q");return {"ok":False,"log":"تحبس النشر: كاين ملف خاص (مسودة أو .private) غادي يتنشر. صيفط هاد الرسالة للمساعد."}
+    rc,_=git("diff","--cached","--quiet");log=[]
     if rc:
         rc,o=git("commit","-m","Kaleno admin: update");log.append(o)
         if rc:return {"ok":False,"log":o}
@@ -653,22 +696,38 @@ def web(path,b):
         if path=="pageimgs":return {"ok":True,"items":pageimgs(b["url"],gif)}
         return grab(b["url"],gif)
     except Exception as e:return {"ok":False,"err":"Erreur : "+str(e)[:160]}
-def pview(p):
+def thumb(p):
+    c=cover(p.get("images",[]));t=der(c,120)
+    return t if t and (R/t).exists() else c
+def pview(p,base="assets/products/"):
     """produit + champs calculés pour l'éditeur : vidéo du produit et vidéo de chaque fonctionnalité (fichiers .mp4 présents)"""
-    q=dict(p);v=f'assets/products/{p["slug"]}-video.mp4';q["video"]=v if (R/v).exists() else ""
+    q=dict(p);q["thumb"]=thumb(p);v=f'{base}{p["slug"]}-video.mp4';q["video"]=v if (R/v).exists() else ""
     fs=[]
     for f in p.get("features",[]):
         m=re.sub(r"\.\w+$","",f["img"])+".mp4" if f.get("img") else "";fs.append(dict(f,vid=m if m and (R/m).exists() else ""))
     q["features"]=fs;return q
 def api(path,b):
-    if path=="state":return {"products":[pview(p) for p in rj(PJ,[])],"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token()),"hasKey":KF.exists(),"since":(stats_since().strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else "")}
+    try:
+        if path=="imp_status":return dict(IM.JOB,ok=True)
+        with IM.LOCK:return _api(path,b)
+    except IM.StoreError as e:return {"ok":False,"err":str(e)}
+    except Exception as e:
+        import traceback;traceback.print_exc();return {"ok":False,"err":"وقع خطأ: "+str(e)[:200]}
+def _api(path,b):
+    if path=="imp_analyze":return IM.analyze()
+    if path=="imp_run":return IM.start(b.get("mode"),b.get("mult"))
+    if path=="imp_undo":return IM.undo(str(b["id"]))
+    if path=="imp_clear":return IM.clear_session()
+    if path=="bulk":return IM.bulk(str(b["action"]),b["slugs"],b.get("arg"))
+    if path=="cats_save":return IM.save_cats(b["cats"])
+    if path=="state":return {"products":[pview(p) for p in IM.products()],"drafts":[pview(p,IM.DRAFT) for p in IM.drafts()],"priv":IM.priv(),"cats":IM.cats(),"imp":IM.settings(),"batches":[x for x in IM.batches() if not x["undone"]][-10:],"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token()),"hasKey":KF.exists(),"since":(stats_since().strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else "")}
     if path in("gc_stats","gc_test","gc_token"):return gc_api(path if path!="gc_stats" else "gc_stats",b or {})
     if path.startswith("avis_"):return avis_api(path,b)
     if path in("orders_list","order_st","order_del"):return orders_api(path,b or {})
     if path=="stats_reset":return stats_reset(bool((b or {}).get("clear")))
     if path=="save":return save(b)
     if path=="draft":return draft(b or {})
-    if path=="delete":wj(PJ,[p for p in rj(PJ,[]) if p["slug"]!=b["slug"]]);clean_assets();rebuild();return {"ok":True}
+    if path=="delete":return IM.bulk("delete",[b["slug"]])
     if path=="config":
         g=parse_gc(b.get("goatcounter"))
         if g is None:return {"ok":False,"err":"Code GoatCounter invalide (lettres, chiffres et tirets seulement)."}
@@ -683,6 +742,14 @@ class H(BaseHTTPRequestHandler):
     def do_GET(s):
         if not s.ok():return s.send(403,"no","text/plain")
         p=s.path.split("?")[0]
+        if any(x.startswith(".") for x in p.split("/")):return s.send(404,"404","text/plain")   # .private et .git ne sont jamais servis
+        m=re.fullmatch(r"/p/([\w\-]+)/?(?:index\.html)?",p)
+        if m and not (R/"p"/m.group(1)/"index.html").exists():   # brouillon : page rendue à la volée, rien n'est écrit
+            d=next((x for x in rj(IM.PV()/"drafts.json",[]) if x["slug"]==m.group(1)),None)
+            if d:
+                v=f'{IM.DRAFT}{d["slug"]}-video.mp4';extra={"_v":v,"_vp":v[:-3]+"jpg"}
+                d=dict(d,images=d.get("images") or ["assets/cover.png"],**extra)
+                return s.send(200,page(d,dict(rj(CF,{}),sheet="preview")),"text/html;charset=utf-8")
         if p=="/app.js" and "pv=1" in s.path:   # aperçu : sans Pixel ni statistiques
             js=(R/"app.js").read_text("utf8");k=js.find("/* ───────── Meta Pixel");return s.send(200,js[:k] if k>0 else js,"text/javascript")
         if p=="/p/_pv/" or p=="/p/_pv":
@@ -705,7 +772,16 @@ class H(BaseHTTPRequestHandler):
         s.send(404,"404","text/plain")
     def do_POST(s):
         if not s.ok() or s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
-        b=json.loads(s.rfile.read(int(s.headers.get("Content-Length",0))) or "{}");s.send(200,json.dumps(api(s.path[5:],b)),"application/json")
+        n=int(s.headers.get("Content-Length",0))
+        if s.path.startswith("/api/imp_upload?"):   # fichier brut, écrit sur disque par morceaux
+            name=urllib.parse.parse_qs(urllib.parse.urlparse(s.path).query).get("name",["?"])[0]
+            try:r=IM.upload(name,s.rfile,n)
+            except IM.StoreError as e:r={"ok":False,"err":str(e)}
+            except Exception as e:r={"ok":False,"err":f"{name}: {str(e)[:160]}"}
+            return s.send(200,json.dumps(r),"application/json")
+        b=json.loads(s.rfile.read(n) or "{}");s.send(200,json.dumps(api(s.path[5:],b)),"application/json")
 if __name__=="__main__":
-    rebuild();print("Admin: http://127.0.0.1:8766/admin   |   Aperçu du site: http://127.0.0.1:8766/")
+    try:IM.ensure_ignore();rebuild()
+    except IM.StoreError as e:raise SystemExit(str(e))
+    print("Admin: http://127.0.0.1:8766/admin   |   Aperçu du site: http://127.0.0.1:8766/")
     ThreadingHTTPServer(("127.0.0.1",8766),H).serve_forever()

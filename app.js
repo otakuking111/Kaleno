@@ -1,3 +1,6 @@
+/* ───── APERÇU (admin) : sur cet ordinateur (127.0.0.1) ou dans le cadre « kpreview » de l'admin,
+   rien n'est envoyé : ni commande, ni avis, ni Meta Pixel, ni GoatCounter. Pour un vrai visiteur : aucun changement. */
+window.KPV=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||window.name.indexOf("kpreview")===0;
 (()=>{
 const $=(s,r=document)=>r.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -8,14 +11,14 @@ const cover=p=>p.images.find(i=>!isGif(i))||p.images[0];   // la grille garde un
 /* ───────── Accueil : catégories + recherche (français et arabe) ───────── */
 const grid=$("#grid");
 if(grid)(async()=>{
- const CATS={gadgets:"Gadgets",cosmetique:"Cosmétique",complements:"Compléments alimentaires","bien-etre":"Bien-être"};
+ const CATS=Object.fromEntries($$("#catlist .cat-opt").filter(o=>o.dataset.c!=="all").map(o=>[o.dataset.c,o.querySelector(".nm").firstChild.textContent]));   // liste générée depuis categories.json
  // normalise : minuscules, sans accents français, sans tashkeel arabe, أ/إ/آ→ا، ى→ي، ة→ه
  const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g,"").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim();
  const opts=$$("#catlist .cat-opt"),cat=$("#cat"),cbtn=$("#catbtn"),clist=$("#catlist"),clb=$("#catlb"),cn=$("#catn"),ca=$("#catar"),q=$("#q"),panel=$("#srch"),sbtn=$("#sbtn"),S={cat:"all",q:""};
  let P=[];
  const card=(p,i)=>{
   const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
-  return `<a class="card" style="--i:${Math.min(i,9)}" href="p/${esc(p.slug)}/"><div class="card-img"><img src="${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${off?`<span class="badge">PROMO</span>`:""}</div>`+
+  return `<a class="card${p.out?" is-out":""}" style="--i:${Math.min(i,9)}" href="p/${esc(p.slug)}/"><div class="card-img"><img src="${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${p.out?`<span class="badge out">نافد</span>`:off?`<span class="badge">PROMO</span>`:""}</div>`+
    `<div class="card-b"><h3>${esc(p.name_fr)}</h3><p class="ar" dir="rtl">${esc(p.name_ar)}</p>`+
    `<div class="price"><b>${esc(p.price)} DH</b>${off?`<s>${esc(p.old_price)} DH</s>`:""}</div></div></a>`};
  const render=()=>{
@@ -29,6 +32,7 @@ if(grid)(async()=>{
  const closeSearch=()=>{panel.hidden=true;sbtn.setAttribute("aria-expanded","false");q.value="";S.q="";render()};
  try{
   P=await(await fetch("products.json",{cache:"no-cache"})).json();
+  P.sort((a,b)=>!!a.out-!!b.out);   // les produits épuisés passent à la fin
   P.forEach(p=>{p._n=norm([p.name_fr,p.name_ar,CATS[p.category]].join(" "));   // noms + catégorie
    p._h=norm([p._n,p.desc,...(p.features||[]).map(f=>f.t)].join(" "))});     // + description (résultats moins prioritaires)
   const menu=o=>{clist.hidden=!o;cbtn.setAttribute("aria-expanded",String(o))};
@@ -222,11 +226,12 @@ if(av){
   tout.onclick=()=>{av.classList.add("all");liste.hidden=x.hidden=false;tout.hidden=true};
  }
  fx.onclick=()=>{const w=fx.closest("details");w.open=false;$("summary",w).focus()};
- const a=$("#avf"),o=$("#of");
+ const a=$("#avf"),o=$("#of")||$(".fm-out");
  a.onsubmit=async e=>{e.preventDefault();
   const d=new FormData(a),b=a.querySelector("button"),nom=d.get("nom").trim(),txt=d.get("avis").trim();
   if(!nom||!txt||d.get("site_web"))return;
-  if(!o.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : rien n'est envoyé
+  if(window.KPV){a.innerHTML='<p class="av-ok" role="status">Aperçu : avis non envoyé · معاينة، لم يُرسل شيء</p>';return}
+  if(!o||!o.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : rien n'est envoyé
   b.disabled=true;b.classList.add("ld");d.append("type","avis");d.append("slug",a.dataset.slug);
   try{await fetch(o.dataset.sheet,{method:"POST",mode:"no-cors",body:new URLSearchParams(d)})}
   catch(x){b.disabled=false;b.classList.remove("ld");alert("Erreur, réessayez / حاول مرة أخرى");return}
@@ -267,7 +272,7 @@ const qdel=id=>qset(qget().filter(o=>o&&o.id!==id));
 const qadd=o=>qset(qget().filter(x=>x&&x.id!==o.id).concat(o));
 const post=(url,data)=>{const ac=window.AbortController?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),25000):0;
  return fetch(url,{method:"POST",mode:"no-cors",body:new URLSearchParams(data),signal:ac?ac.signal:undefined}).then(r=>{clearTimeout(t);return r},e=>{clearTimeout(t);throw e})};
-const attempt=async o=>{try{await post(o.url,o.data);qdel(o.id);return true}catch(x){return false}};
+const attempt=async o=>{if(window.KPV){qdel(o.id);return true}try{await post(o.url,o.data);qdel(o.id);return true}catch(x){return false}};
 const mkId=()=>{const n=new Date(),p=x=>String(x).padStart(2,"0"),r=()=>Math.random().toString(36).slice(2);
  return"K"+String(n.getFullYear()).slice(2)+p(n.getMonth()+1)+p(n.getDate())+(r()+r()).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6).padEnd(6,"0")};
 let cur=null,busy=false;   // commande en cours : si le client réessaie la même, elle garde son identifiant
@@ -303,7 +308,7 @@ if(f){
  addEventListener("pageshow",e=>{if(e.persisted){cur=null;busy=false;f.reset();if(ff)ff.hidden=true;const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
 }
 /* commandes restées en attente (réseau coupé lors d'une visite précédente) : renvoi silencieux, sur toutes les pages */
-const flush=()=>qget().forEach(o=>{
+const flush=()=>window.KPV||qget().forEach(o=>{
  if(!o||!o.id||!o.url||!o.data||Date.now()-o.t>MAXAGE){if(o&&o.id)qdel(o.id);return}
  if(cur&&cur.id===o.id)return;attempt(o)});
 addEventListener("load",()=>setTimeout(flush,1500));
@@ -317,7 +322,7 @@ if($(".mx")){
  /* autres produits de la boutique (le produit qui vient d'être commandé est exclu) */
  const mm=$("#mx-more");
  if(mm)(async()=>{try{
-  const L=(await(await fetch("../products.json",{cache:"no-cache"})).json()).filter(p=>p.slug!==o.s&&p.images&&p.images.length).slice(0,4);
+  const L=(await(await fetch("../products.json",{cache:"no-cache"})).json()).filter(p=>p.slug!==o.s&&!p.out&&p.images&&p.images.length).slice(0,4);
   if(!L.length)return;
   $("#mx-grid").innerHTML=L.map((p,i)=>{const off=p.old_price>p.price?Math.round((1-p.price/p.old_price)*100):0;
    return `<a class="card" style="--i:${i}" href="../p/${esc(p.slug)}/"><div class="card-img"><img src="../${esc(cover(p))}" alt="${esc(p.name_fr)}" loading="lazy" decoding="async">${off?'<span class="badge">PROMO</span>':""}</div><div class="card-b"><h3>${esc(p.name_fr)}</h3><p class="ar" dir="rtl">${esc(p.name_ar)}</p><div class="price"><b>${esc(p.price)} DH</b>${off?`<s>${esc(p.old_price)} DH</s>`:""}</div></div></a>`}).join("");
@@ -370,6 +375,7 @@ if($(".mx")){
 
 /* ───────── Meta Pixel (Kaleno) ───────── */
 (function(){
+  if(window.KPV)return;
   var PID="2196772417588996";
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
   if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
@@ -400,6 +406,7 @@ if($(".mx")){
 
 /* ANALYTICS-START: ajouté par admin.py depuis Réglages - ne pas modifier à la main */
 (function(){
+  if(window.KPV)return;   /* aperçu local : aucune statistique */
   var CODE="kaleno";
   /* page produit /p/<slug>/ -> « slug » ; accueil et autres -> « accueil » */
   var m=location.pathname.match(/\/p\/([^\/]+)/),slug=m?m[1]:"accueil";

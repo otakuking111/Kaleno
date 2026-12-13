@@ -2,3 +2,6 @@ __pycache__/
 .DS_Store
 
 *.zip
+.private/
+assets/products/_draft/
+assets/products/_preview/
