@@ -5,6 +5,25 @@ window.KPV=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||window.name.ind
 const $=(s,r=document)=>r.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 $$("[data-y]").forEach(e=>e.textContent=new Date().getFullYear());
+
+/* ───────── Navigateur intégré (Instagram, Facebook, TikTok…) · petit écran · texte agrandi ─────────
+   Dans ces cas la zone visible est plus basse que dans un vrai navigateur (la barre de l'application prend la place du haut)
+   et Android agrandit souvent le texte. On marque <html> : .iab (navigateur d'application) · .tz (texte agrandi) · .cmp (mode compact).
+   Le CSS compacte alors la page et la barre « prix + Commander » reste visible dès la première vue. */
+const root=document.documentElement;
+const IAB=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|TikTok|BytedanceWebview|Snapchat|Pinterest|Line\/|; wv\)/i.test(navigator.userAgent||"");
+const typing=()=>{const a=document.activeElement;return!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};   // clavier ouvert : la hauteur réduite est normale, on ne change rien
+const textZoom=()=>{try{const p=document.createElement("div");p.style.cssText="position:absolute;left:-9999px;top:0;visibility:hidden;font:100px/1 sans-serif;white-space:nowrap";p.textContent="Hg";document.body.appendChild(p);const z=p.offsetHeight/100;p.remove();return z>.5&&z<4?z:1}catch(x){return 1}};
+let envW=-1;
+const env=()=>{
+ if(typing()&&envW===innerWidth)return;
+ envW=innerWidth;const tz=textZoom(),H0=innerHeight;
+ root.style.setProperty("--tz",tz.toFixed(2));
+ root.classList.toggle("iab",IAB);root.classList.toggle("tz",tz>1.08);
+ root.classList.toggle("cmp",envW<=639&&(IAB||tz>1.08||H0<=560))};
+env();
+addEventListener("resize",()=>{if(innerWidth!==envW)env()});
+addEventListener("orientationchange",()=>setTimeout(env,250));
 const isGif=u=>/\.gif(\?|$)/i.test(u);
 const cover=p=>p.images.find(i=>!isGif(i))||p.images[0];   // la grille garde une image fixe (pas de GIF)
 
@@ -113,15 +132,21 @@ if(gal){
  const fitBox=matchMedia("(max-width:639px)");
  const svh=()=>{try{if(window.CSS&&CSS.supports("height","100svh")){const e=document.createElement("div");e.style.cssText="position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none";document.body.appendChild(e);const h=e.offsetHeight;e.remove();if(h)return h}}catch(x){}return innerHeight};
  const offIn=(el,root)=>{let y=0;while(el&&el!==root){y+=el.offsetTop;el=el.offsetParent}return y};   // offsetTop cumulé (un parent animé devient offsetParent)
+ /* hauteur réellement visible : on prend la plus petite des deux mesures (dans le navigateur d'Instagram « svh » peut être trop grand) */
+ const visH=()=>Math.min(svh(),innerHeight||1e9);
  const fit=()=>{const pi=$(".pinfo"),cta=$("#cta");
   if(!fitBox.matches||!pi||!cta){gal.style.removeProperty("--gh");return}
+  if(typing())return;   // clavier ouvert : on ne bouge pas la page pendant la saisie
   const above=($(".top")||{offsetHeight:0}).offsetHeight+($(".dstrip")||{offsetHeight:0}).offsetHeight,
         ov=-(parseFloat(getComputedStyle(pi).marginTop)||0),
-        need=offIn(cta,pi)+cta.offsetHeight+14-ov,
-        h=Math.round(Math.max(220,Math.min(document.documentElement.clientWidth,svh()-above-need)));
+        sb=$(".stk"),pp=$(".pp"),
+        /* mode compact : la barre fixe porte le bouton « Commander » ; la photo laisse seulement la place du prix + de cette barre */
+        need=root.classList.contains("cmp")&&sb&&pp?offIn(pp,pi)+pp.offsetHeight+sb.offsetHeight+8-ov:offIn(cta,pi)+cta.offsetHeight+14-ov,
+        h=Math.round(Math.max(root.classList.contains("cmp")?150:220,Math.min(document.documentElement.clientWidth,visH()-above-need)));
   gal.style.setProperty("--gh",h+"px")};
  fit();addEventListener("resize",fit);addEventListener("orientationchange",fit);addEventListener("load",fit);
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+ gal._go=i=>{stop();go(i)};   // choix d'une couleur : la galerie montre sa photo
  mark(0);fx();
 }
 
@@ -169,11 +194,17 @@ if(gal){
 const stk=$(".stk"),cta=$("#cta"),ord=$("#order");
 if(stk&&"IntersectionObserver" in window){
  const vus=new Set();   // la barre se cache sur le formulaire et le pied de page
+ let past=false,full=false;
+ /* navigateur normal : la barre n'apparaît qu'une fois le bouton dépassé (la première vue reste dégagée).
+    mode compact (Instagram, petit écran, texte agrandi) : la barre « prix + Commander » est là dès l'ouverture, sans défiler. */
+ const upd=()=>{stk.classList.toggle("show",past||(root.classList.contains("cmp")&&!full));stk.classList.toggle("away",vus.size>0)};
  const io=new IntersectionObserver(es=>{es.forEach(e=>{
-  if(e.target===cta)stk.classList.toggle("show",!e.isIntersecting&&e.boundingClientRect.top<0);   // la barre n'apparaît qu'une fois le bouton dépassé : la première vue reste dégagée
+  if(e.target===cta){past=!e.isIntersecting&&e.boundingClientRect.top<0;full=e.isIntersecting&&e.intersectionRatio>=.99}
   else vus[e.isIntersecting?"add":"delete"](e.target)});
-  stk.classList.toggle("away",vus.size>0)},{rootMargin:"0px 0px -12% 0px"});
+  upd()},{rootMargin:"0px 0px -12% 0px",threshold:[0,.5,.99,1]});
  [cta,$(".order"),$(".ft")].forEach(x=>x&&io.observe(x));
+ new MutationObserver(upd).observe(root,{attributes:true,attributeFilter:["class"]});
+ upd();
 }else if(stk)stk.classList.add("show");
 
 /* ───────── Un clic sur une photo mène au formulaire ───────── */
@@ -183,7 +214,8 @@ const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const goOrder=()=>{const fm=$("#of");if(!fm)return false;
  /* on descend au formulaire SANS clavier, et on le cadre pour qu'on le voie en entier (centré ; s'il est plus haut que l'écran, on part de son titre) */
  const r=fm.getBoundingClientRect(),H=window.visualViewport?visualViewport.height:innerHeight,top=scrollY+r.top;
- const y=r.height+24<=H?top-(H-r.height)/2:top-12;
+ const pad=root.classList.contains("cmp")?6:24;   // petit écran : on garde chaque pixel pour que tout le formulaire reste visible
+ const y=r.height+pad<=H?top-(H-r.height)/2:top-(pad>6?12:4);
  scrollTo({top:Math.max(0,Math.round(y)),behavior:reduce?"auto":"smooth"});return true};
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder())e.preventDefault()});
 $$(".feat-img img,.feat-img video").forEach(i=>i.addEventListener("click",()=>goOrder()));
@@ -246,6 +278,39 @@ if(f){const unit=+f.dataset.price,qm=$("#qm"),qp=$("#qp"),qv=$("#qv"),qt=$("#qt"
  const upd=()=>{qv.textContent=qte;qt.textContent=unit*qte+" DH";qs.hidden=qte<2;qs.textContent=qte+" × "+unit+" DH";qm.disabled=qte<=1;qp.disabled=qte>=MAX};
  qm.onclick=()=>{if(qte>1){qte--;upd()}};qp.onclick=()=>{if(qte<MAX){qte++;upd()}};
  addEventListener("pageshow",()=>{qte=1;upd()})}
+/* ───────── Options (couleur, taille…) : chaque combinaison a son SKU ─────────
+   Rien ne se passe pour un produit sans options. Les boutons du haut et ceux du formulaire restent synchronisés. */
+let VAR=null;if(f&&f.dataset.var){try{VAR=JSON.parse(f.dataset.var)}catch(x){}}
+let pick=[];
+const vcur=()=>VAR&&VAR.n.every((_,i)=>pick[i]!=null)?VAR.l.find(v=>!v.o&&v.c.every((x,i)=>x===pick[i]))||null:null;
+const vlabel=()=>{const v=vcur();return v?v.c.join(" / "):""};   // ex : « أزرق / L »
+let vpaint=()=>{},vreset=()=>{};
+if(VAR){
+ const radios=$$(".vars input"),thumb=$(".fm-sum img"),first=thumb.getAttribute("src"),vsel=$("#vsel"),grp=e=>+e.closest(".vg").dataset.g;
+ const stock=want=>VAR.l.some(v=>!v.o&&want.every((x,i)=>x==null||v.c[i]===x));   // au moins une combinaison disponible ?
+ vpaint=()=>{
+  radios.forEach(r=>{const i=grp(r),x=r.value,alone=VAR.n.map((_,j)=>j===i?x:null),with_=VAR.n.map((_,j)=>j===i?x:pick[j]);
+   r.disabled=!stock(alone);r.parentElement.classList.toggle("no",!r.disabled&&!stock(with_));r.checked=pick[i]===x});
+  $$(".vg").forEach(g=>{const i=+g.dataset.g;$(".vg-v",g).textContent=pick[i]||"";if(pick[i]!=null)g.classList.remove("miss")});
+  if(vsel){vsel.textContent=vlabel();vsel.hidden=!vsel.textContent}
+  let src=first;VAR.i.forEach((m,i)=>{if(pick[i]!=null&&Object.prototype.hasOwnProperty.call(m,pick[i]))src=m[pick[i]][1]});
+  if(thumb.getAttribute("src")!==src)thumb.setAttribute("src",src)};
+ /* une valeur qui n'a qu'une seule possibilité en stock est choisie d'office ; sinon le client choisit lui-même */
+ vreset=()=>{pick=VAR.n.map((_,i)=>{const s=[...new Set(VAR.l.filter(v=>!v.o).map(v=>v.c[i]))];return s.length===1?s[0]:null});vpaint()};
+ document.addEventListener("change",e=>{const r=e.target;if(!r.matches||!r.matches(".vars input"))return;
+  const i=grp(r);pick[i]=r.value;
+  if(!stock(pick))pick.forEach((y,j)=>{if(j!==i&&y!=null&&!stock(VAR.n.map((_,k)=>k===i?pick[i]:k===j?y:null)))pick[j]=null});   // combinaison épuisée : on libère l'autre choix
+  if(!stock(pick))pick=pick.map((y,j)=>j===i?y:null);
+  vpaint();
+  const m=VAR.i[i]&&Object.prototype.hasOwnProperty.call(VAR.i[i],r.value)?VAR.i[i][r.value]:null;if(m&&gal&&gal._go)gal._go(m[0])});
+ /* envoi sans choix : le navigateur bloque, on montre quoi choisir */
+ let told=false;
+ f.addEventListener("invalid",e=>{const g=e.target.closest(".vg");if(!g)return;e.preventDefault();g.classList.add("miss");
+  if(told)return;told=true;const r=e.target;setTimeout(()=>{told=false;r.focus({preventScroll:true});g.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})})},true);
+ vreset();
+ addEventListener("pageshow",e=>{if(e.persisted)return;   // retour arrière : le navigateur a pu recocher des boutons
+  $$(".vars-fm input:checked").forEach(r=>{pick[grp(r)]=r.value});vpaint()});
+}
 /* Téléphone marocain : on accepte « 06 12 34 56 78 », « +212 6 12… », « 00212… », « 0612-34-56-78 » et les chiffres arabes.
    Le numéro est nettoyé en « 0612345678 » avant la vérification et l'envoi, au lieu d'un message d'erreur obscur. */
 const normTel=v=>{let d=String(v??"").replace(/[\u0660-\u0669]/g,c=>c.charCodeAt(0)-1632).replace(/[\u06f0-\u06f9]/g,c=>c.charCodeAt(0)-1776).replace(/\D/g,"");
@@ -278,15 +343,17 @@ const mkId=()=>{const n=new Date(),p=x=>String(x).padStart(2,"0"),r=()=>Math.ran
 let cur=null,busy=false;   // commande en cours : si le client réessaie la même, elle garde son identifiant
 const build=()=>{
  const d=new FormData(f),nom=String(d.get("nom")||"").trim(),tel=normTel(d.get("tel")),ville=String(d.get("ville")||"").trim(),
-       sig=[nom,tel,ville,qte].join("|");
+       v=vcur(),vl=vlabel(),sku=(v&&v.s)||f.dataset.sku||"",   // SKU de la couleur / taille choisie
+       sig=[nom,tel,ville,qte,vl,sku].join("|");
  if(cur&&cur.sig===sig)return cur;
  if(cur)qdel(cur.id);   // le client a modifié ses informations : la nouvelle commande remplace l'ancienne
- const tot=f.dataset.price*qte,name=qte>1?f.dataset.p+" ×"+qte:f.dataset.p,id=mkId(),data={};
+ const tot=f.dataset.price*qte,base=vl?f.dataset.p+" ("+vl+")":f.dataset.p,name=qte>1?base+" ×"+qte:base,id=mkId(),data={};
  d.forEach((v,k)=>{data[k]=v});   // compatible avec l'ancien script Google : « Produit » = nom ×N, « Prix » = total
- Object.assign(data,{nom,tel,ville,produit:name,prix:tot,qte,sku:f.dataset.sku||"",prix_unitaire:f.dataset.price,date:new Date().toLocaleString("fr-MA"),oid:id});
+ Object.assign(data,{nom,tel,ville,produit:name,prix:tot,qte,sku,prix_unitaire:f.dataset.price,date:new Date().toLocaleString("fr-MA"),oid:id});
+ if(vl)data.variante=vl;
  return cur={id,sig,url:f.dataset.sheet,data,t:Date.now(),name,tot}};
 const ff=$("#ff"),ffwa=$("#ff-wa"),ffr=$("#ff-r");
-const waText=o=>["طلب جديد (تعذر إرساله من الموقع)","المنتج: "+o.name,"المجموع: "+o.tot+" DH","الاسم: "+o.data.nom,"الهاتف: "+o.data.tel,"المدينة: "+o.data.ville,"المرجع: "+o.id].join("\n");
+const waText=o=>["طلب جديد (تعذر إرساله من الموقع)","المنتج: "+o.name,...(o.data.variante?["SKU: "+o.data.sku]:[]),"المجموع: "+o.tot+" DH","الاسم: "+o.data.nom,"الهاتف: "+o.data.tel,"المدينة: "+o.data.ville,"المرجع: "+o.id].join("\n");
 const failShow=o=>{ffwa.href="https://wa.me/"+(f.dataset.wa||"")+"?text="+encodeURIComponent(waText(o));ffr.disabled=false;ff.hidden=false;
  ff.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
 const run=async o=>{
@@ -301,11 +368,12 @@ const run=async o=>{
 if(f){
  f.onsubmit=e=>{e.preventDefault();
   if(!f.dataset.sheet){alert("Erreur, réessayez / حاول مرة أخرى");return}   // pas de Google Sheet configuré : on n'affiche pas « merci » à tort
+  if(VAR&&!vcur()){$$(".vars-fm .vg").forEach((g,i)=>g.classList.toggle("miss",pick[i]==null));return}   // sécurité : jamais de commande sans choix
   const o=build();if(!telOk(o.data.tel)){telIn.focus();return}
   telIn.value=o.data.tel;qadd(o);run(o)};   // gardée sur le téléphone AVANT l'envoi
  if(ffr)ffr.onclick=()=>{if(cur)run(cur)};
  addEventListener("online",()=>{if(cur&&ff&&!ff.hidden)run(cur)});   // la connexion revient : on réessaie tout de suite
- addEventListener("pageshow",e=>{if(e.persisted){cur=null;busy=false;f.reset();if(ff)ff.hidden=true;const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
+ addEventListener("pageshow",e=>{if(e.persisted){cur=null;busy=false;f.reset();vreset();if(ff)ff.hidden=true;const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
 }
 /* commandes restées en attente (réseau coupé lors d'une visite précédente) : renvoi silencieux, sur toutes les pages */
 const flush=()=>window.KPV||qget().forEach(o=>{

@@ -274,7 +274,8 @@ def find_existing(r,P,D,V):
     for slug,v in V.items():
         if skus&set(v.get("aliases",[])) or ids&set(v.get("ids",[])):
             if any(p["slug"]==slug for p in P+D):return slug
-    return next((p["slug"] for p in P+D if sku_ok(p.get("sku")) in skus),None)
+    own=lambda p:[sku_ok(p.get("sku"))]+[sku_ok(v.get("sku")) for v in p.get("variants") or []]   # SKU du produit et de ses options
+    return next((p["slug"] for p in P+D if skus&set(filter(None,own(p)))),None)
 
 # ───────── images ─────────
 def dims(path):

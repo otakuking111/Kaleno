@@ -975,3 +975,123 @@ body:has(.av-w :focus:not(summary)) .stk{display:none}
 .btn.btn-out,.stk.is-out .btn{background:#cfd6dc;color:#34424f;box-shadow:none;animation:none}
 .card.is-out .card-img img{filter:grayscale(.75)}
 .fm-out{text-align:center;display:grid;gap:10px;justify-items:center}
+
+/* ───── Options du produit : couleur, taille… (rien ne change sans options) ───── */
+.vars{display:grid;gap:10px;min-width:0;text-align:start}
+.vg{border:0;margin:0;padding:0;min-width:0}
+.vg legend{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:0;margin-bottom:6px;font:800 14px/1.5 var(--fa)}
+.vars .vg legend b,.vars .vg legend .vg-v,.vars .vg-err span{display:block;font:inherit;text-align:left}
+.vars .vg legend .vg-v{font-weight:600;opacity:.75}
+.fm-sum .vg legend b{color:var(--coral)}
+.vg-l{display:flex;flex-wrap:wrap;gap:8px}
+.vo{position:relative;cursor:pointer;max-width:100%}
+.vo input,.fm .vars .vo input{position:absolute;opacity:0;width:1px;height:1px;min-width:0;margin:0;padding:0;border:0;pointer-events:none}
+.vo span{display:flex;align-items:center;justify-content:center;gap:7px;min-width:46px;min-height:42px;padding:5px 14px;border-radius:12px;border:1.5px solid rgba(128,128,128,.55);font:700 14px/1.3 var(--f);overflow-wrap:anywhere;transition:background .15s,border-color .15s,box-shadow .15s}
+.vo em{font-style:normal}
+.vo-dot{flex:none;width:17px;height:17px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 1px rgba(128,128,128,.7)}
+.vo input:checked+span{border-color:var(--coral);background:var(--coral);color:var(--ink);box-shadow:0 0 0 2px var(--coral)}
+.vo input:focus-visible+span{outline:2px solid var(--coral);outline-offset:3px}
+.vo.no span{border-style:dashed;opacity:.55}
+.vo input:disabled+span{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.vg-err{display:none;margin:6px 0 0;font:700 12.5px/1.6 var(--fa);color:var(--coral)}
+.vg.miss .vg-err{display:block}
+.vg.miss .vo span{border-color:var(--coral);border-width:2px}
+@media(max-width:899px){
+ body:not(.tpl) .vars-top{justify-items:center}
+ body:not(.tpl) .vars-top legend{width:100%;justify-content:center}
+ body:not(.tpl) .vars-top .vg-l{justify-content:center}
+}
+.vars-top{margin-top:12px}
+.fm-sum .vars-fm{flex:1 1 100%;margin-top:4px;padding:10px 4px 2px;border-top:1px solid rgba(255,246,234,.16)}
+.pinfo>.vars-top~.tchips{animation-delay:.36s}
+@media(min-width:1024px){
+ .vars-top{margin-top:clamp(18px,1.6vw,28px)}
+ .vg legend{font-size:16px}.vo span{font-size:15px;min-height:46px}
+ /* résumé plus haut (boutons de choix) : il s'étire sur une rangée souple, les champs de gauche restent serrés */
+ .fm.has-var{grid-template-rows:repeat(6,auto) 1fr auto}
+ .fm.has-var>[name=ville]{grid-area:5/1}
+ .fm.has-var>.fm-sum{grid-area:1/2/8/3;align-self:stretch}
+ .fm.has-var>.fm-free{grid-area:8/2}
+ .fm.has-var>.fm-warn{grid-area:9/2}
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+   v4 — navigateur intégré (Instagram, Facebook…) · petits écrans · texte agrandi par Android
+   Dans l'application Instagram la barre du haut mange de la hauteur, et Android agrandit souvent le texte :
+   aucune boîte ne garde de hauteur fixe (elle grandit avec le texte) et les boutons passent sur 2 lignes au lieu de déborder.
+   app.js pose sur <html> : .iab (navigateur d'application) · .tz (texte agrandi) · .cmp (mode compact)
+   ═════════════════════════════════════════════════════════════════════════ */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* ── accueil : le bouton « Tous les produits » grandit avec son texte (avant : 60px fixes, le texte sortait de la boîte) ── */
+.cat-btn{height:auto;min-height:60px;padding-top:8px;padding-bottom:8px}
+.cat-lb b,.cat-lb small{overflow-wrap:anywhere}
+.cat-lb b{line-height:1.25}
+.cat-n,.cat .cat-ic,.cat .cat-chev{flex:none}
+.perks b,.perks small,.card h3,.price b{overflow-wrap:anywhere}
+.price b{white-space:nowrap}
+.hd-tag{row-gap:0}
+
+/* ── bandeau livraison : peut passer sur 2 lignes au lieu de déborder ── */
+.ds-in{flex-wrap:wrap;white-space:normal;text-align:center;row-gap:0}
+
+/* ── boutons : le texte « Commander / اطلب الآن » passe à la ligne si la place manque ── */
+@media(max-width:639px){
+  .pprice .btn{height:auto;min-height:52px;padding-top:8px;padding-bottom:8px;white-space:normal;text-wrap:balance;line-height:1.2}
+  .fm .btn{height:auto;min-height:48px;padding:8px 14px;white-space:normal;text-wrap:balance;line-height:1.2}
+  .mx .btn{height:auto;min-height:46px;padding-top:8px;padding-bottom:8px}
+  .fm-help a{white-space:normal}
+  .trust .ar{white-space:normal}
+}
+
+/* ── barre fixe « prix + Commander » : le texte reste DANS le bouton ── */
+.stk{gap:10px}
+.stk-p{flex:none;min-width:0}
+.stk-p b{white-space:nowrap}
+.stk .btn,.tpl .stk .btn{flex:1 1 0;min-width:0;white-space:normal;text-wrap:balance;line-height:1.15;padding:9px 12px;min-height:46px;font-size:clamp(12.5px,3.6vw,16px)}
+@media(max-width:639px){.stk .btn,.tpl .stk .btn{max-width:none}}
+@media(max-width:639px){.stk-p b{font-size:clamp(19px,5.8vw,22px)}}
+
+/* ═════ MODE COMPACT (.cmp) : Instagram · petit écran · texte agrandi — uniquement ≤ 639px ═════ */
+/* première vue : en-tête fin, photo plus basse, titre plus petit → le prix et le bouton sont toujours à l'écran */
+.cmp .top-in{padding-top:5px;padding-bottom:5px}
+.cmp .top img{height:24px}
+.cmp .top .ic-btn{width:32px;height:32px}
+.cmp .ds-in{padding-top:3px;padding-bottom:5px}
+.cmp .gal{--gh:clamp(150px,calc(100vh - 300px),100vw)}
+@supports (height:1svh){.cmp .gal{--gh:clamp(150px,calc(100svh - 300px),100vw)}}
+.cmp .pinfo{padding-top:24px;padding-bottom:8px}
+.cmp .pinfo h1{font-size:clamp(18px,5.2vw,22px);line-height:1.2}
+.cmp .pinfo .ar{font-size:clamp(13.5px,3.9vw,17px);line-height:1.35}
+.cmp .pprice{gap:6px;margin-top:4px}
+.cmp .pprice b{font-size:clamp(28px,8.4vw,36px)}
+.cmp .pprice s{font-size:clamp(13px,3.6vw,16px)}
+.cmp .pprice .btn{min-height:46px}
+.cmp .tchips{margin-top:8px}
+/* barre fixe plus fine */
+.cmp .stk{padding-top:7px;padding-bottom:calc(7px + var(--safe));gap:8px}
+.cmp .stk-p b{font-size:clamp(18px,5.4vw,21px)}
+.cmp .stk-p s{font-size:11px}
+.cmp .stk .btn{padding:8px 10px;min-height:44px}
+
+/* formulaire : plus serré, pour qu'on le voie en entier d'un coup d'œil */
+.cmp .fm{gap:6px;padding-top:10px}
+.cmp .fm h2{font-size:clamp(15px,4.4vw,19px);line-height:1.2}
+.cmp .fm-note{font-size:11px;line-height:1.3}
+.cmp .fm-sum{padding:5px 10px 5px 5px;gap:8px}
+.cmp .fm-sum img{width:38px;height:38px}
+.cmp .fm-sum span{font-size:12.5px;line-height:1.25}
+.cmp .fm-sum b{font-size:15px}
+.cmp .qty-row{margin-top:2px;padding:4px 0 0 4px;font-size:12px}
+.cmp .qty button{width:34px;height:34px}
+.cmp .qty output{font-size:16px}
+.cmp .fm-free.dlv-f{padding:6px 10px;gap:8px}
+.cmp .fm-free.dlv-f svg{width:22px;height:22px}
+.cmp .fm-free.dlv-f span b{font-size:clamp(12.5px,3.5vw,14px);line-height:1.35}
+.cmp .fm-free.dlv-f span small{display:none}
+.cmp .fm input{height:42px}
+.cmp .fm .btn{min-height:46px}
+.cmp .fm-help{font-size:11.5px;line-height:1.4}
+.cmp .fm-sum .vars-fm{padding-top:6px}
+.cmp .vo span{min-height:38px;padding:3px 12px}
+.cmp .order{padding-bottom:12px}

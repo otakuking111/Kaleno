@@ -6,6 +6,7 @@ from pathlib import Path
 import urllib.request,urllib.parse,urllib.error
 from urllib.parse import urljoin,urlparse
 import importer as IM
+import variants as VR
 R=Path(__file__).resolve().parent;PJ=R/"products.json";CF=R/"config.json";TOKEN=secrets.token_urlsafe(16)
 def rj(p,d):
     try:return json.loads(p.read_text("utf8"))
@@ -252,6 +253,7 @@ def gc_api(path,b):
     except GCError as x:return {"ok":False,"err":str(x)}
     _gc_cache[(code,days)]=(time.time(),res);return res
 def page(p,c):
+    if VR.all_out(p):p=dict(p,out=True)   # toutes les options épuisées = produit épuisé
     e=html.escape;S=c["site"].rstrip("/");u="../../";im=p["images"];n=e(p["name_fr"]);a=e(p["name_ar"])
     wa=c["whatsapp"];wad=re.sub(r"\D","",wa);price=p["price"];old=p.get("old_price") or 0
     off=round((1-price/old)*100) if old and old>price else 0
@@ -301,6 +303,11 @@ def page(p,c):
         if (R/v).exists():return f'<video data-av muted loop playsinline preload="none" poster="{u}{f["img"]}" aria-label="{alt}"><source src="{u}{v}" type="video/mp4"></video>'
         src,ss=ri(f["img"],FS)
         return f'<img loading="lazy" decoding="async" src="{src}"{ss} alt="{alt}">'
+    hv=VR.has(p) and not p.get("out")   # options (couleur, taille…) : sans elles, rien ne change dans la page
+    vtop=VR.block(p,"top","vars-top") if hv else ""
+    vfm=VR.block(p,"opt","vars-fm",required=True) if hv else ""
+    vdata=f' data-var="{e(VR.data(p,small))}"' if hv else ""
+    vsel='<small id="vsel" hidden></small>' if hv else ""
     sl=p["slug"];vrel=p.get("_v") or f"assets/products/{sl}-video.mp4";vprel=p.get("_vp") or f"assets/products/{sl}-video.jpg";vf=R/vrel   # une vidéo « <slug>-video.mp4 » (+ « <slug>-video.jpg » en aperçu) posée dans assets/products s'affiche seule sous la description
     pvid=""
     if vf.exists():
@@ -329,14 +336,14 @@ def page(p,c):
 {dstrip}
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
-<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>
+<div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>{vtop}
 {chips}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w"><p class="pdesc" dir="auto">{e(desc)}</p>{pvid}{feats}</div></section>
 <section class="order">{wave_top.replace("f-deep","f-deep")}
-<form class="fm" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}" data-sku="{e(p.get("sku",""))}" data-wa="{wad}"><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
-<div class="fm-sum"><img src="{small(cv)}" alt=""><span>{n}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
-<div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
+<form class="fm{' has-var' if hv else ''}" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}" data-sku="{e(p.get("sku",""))}" data-wa="{wad}"{vdata}><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
+<div class="fm-sum"><img src="{small(cv)}" alt=""><span>{n}{vsel}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
+{vfm}<div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
 <p class="fm-free dlv-f">{TRUCK}<span><b dir="rtl">توصيل مجاني وسريع بين 24 و 48 ساعة</b><small>Livraison gratuite · 24 h – 48 h</small></span></p>
 <input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
 <input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
@@ -487,7 +494,11 @@ def save(b):
     P,D=IM.products(),IM.drafts();old=next((p for p in P+D if p["slug"]==b.get("slug")),None);s=old["slug"] if old else slug(b["name_fr"])
     while not old and any(p["slug"]==s for p in P+D):s+="-2"
     isd=any(p["slug"]==s for p in D);base=IM.DRAFT if isd else "assets/products/"   # un brouillon reste dans _draft (hors git)
-    out=[x for x in (store(s,i,base) for i in b["images"]) if x]
+    stored=[store(s,i,base) for i in b["images"]];out=[x for x in stored if x]
+    if "options" in b:
+        try:opts,vrs=VR.clean(b.get("options"),b.get("variants"),stored,out)
+        except ValueError as x:return {"ok":False,"err":str(x)}
+    else:opts,vrs=(old or {}).get("options"),(old or {}).get("variants")
     feats=[]
     for f in b.get("features",[]):
         t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
@@ -511,6 +522,7 @@ def save(b):
     p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in cat_keys() else "gadgets","tpl":tpl_of(b.get("tpl",old.get("tpl",3) if old else 3)),"updated":dt.date.today().isoformat()}
     for k in ("tpl_t","tpl_d"):p[k]=tpl_of(b.get(k,(old or {}).get(k,p["tpl"])))
     if b.get("out",(old or {}).get("out")):p["out"]=True
+    if opts and vrs:p["options"],p["variants"]=opts,vrs
     if not p["name_fr"] or (not isd and (not p["price"] or not out)):return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
     vd=b.get("video")
     if isinstance(vd,str) and vd.startswith("data:"):   # vidéo du produit : allégée, puis « <slug>-video.mp4 » (+ aperçu .jpg)
@@ -540,7 +552,7 @@ def pstore(i):
     return i if isinstance(i,str) and re.fullmatch(r"assets/products/[\w.\-/]+",i) and (R/i).exists() else None
 def draft(b):
     """garde en mémoire le produit en cours de saisie (rien n'est enregistré) pour l'aperçu des modèles"""
-    out=[x for x in (pstore(i) for i in b.get("images",[])) if x] or ["assets/cover.png"]
+    stored=[pstore(i) for i in b.get("images",[])];out=[x for x in stored if x] or ["assets/cover.png"]
     feats=[]
     for f in b.get("features",[]):
         t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
@@ -569,6 +581,9 @@ def draft(b):
         elif isinstance(vd,str) and re.fullmatch(r"assets/products/(?:_draft/)?[\w.\-]+\.mp4",vd) and (R/vd).exists():pv={"_v":vd,"_vp":vd[:-4]+".jpg"}
     except ValueError as x:return {"ok":False,"err":str(x)}
     p={**pv,"slug":"_pv","sku":"","name_fr":(b.get("name_fr") or "").strip() or "Nom du produit","name_ar":(b.get("name_ar") or "").strip() or "اسم المنتج","price":price,"old_price":old,"images":out,"features":feats,"desc":(b.get("desc") or "").strip() or "وصف المنتج يظهر هنا.","category":"gadgets","tpl":3}
+    try:opts,vrs=VR.clean(b.get("options"),b.get("variants"),stored,out)
+    except ValueError:opts=vrs=[]   # saisie incomplète : l'aperçu s'affiche sans les options
+    if opts:p["options"],p["variants"]=opts,vrs
     did=secrets.token_hex(6);DRAFTS.clear();DRAFTS[did]=p;return {"ok":True,"id":did}
 def preview_html(did,t):
     p=DRAFTS.get(did)
