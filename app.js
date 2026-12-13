@@ -128,7 +128,7 @@ if(gal){
  /* toutes les photos se chargent en arrière-plan dès que la page est prête : pas de case vide pendant le défilement */
  addEventListener("load",()=>imgs0.forEach(i=>{if(i&&i.loading==="lazy")i.loading="eager"}));
  /* première vue complète sur téléphone : la photo prend exactement la hauteur qui reste
-    entre l'en-tête / le bandeau et le bouton « Commander » (jamais plus haute que large) */
+    entre l'en-tête et le bouton « Commander » (jamais plus haute que large) */
  const fitBox=matchMedia("(max-width:639px)");
  const svh=()=>{try{if(window.CSS&&CSS.supports("height","100svh")){const e=document.createElement("div");e.style.cssText="position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none";document.body.appendChild(e);const h=e.offsetHeight;e.remove();if(h)return h}}catch(x){}return innerHeight};
  const offIn=(el,root)=>{let y=0;while(el&&el!==root){y+=el.offsetTop;el=el.offsetParent}return y};   // offsetTop cumulé (un parent animé devient offsetParent)
@@ -137,7 +137,7 @@ if(gal){
  const fit=()=>{const pi=$(".pinfo"),cta=$("#cta");
   if(!fitBox.matches||!pi||!cta){gal.style.removeProperty("--gh");return}
   if(typing())return;   // clavier ouvert : on ne bouge pas la page pendant la saisie
-  const above=($(".top")||{offsetHeight:0}).offsetHeight+($(".dstrip")||{offsetHeight:0}).offsetHeight,
+  const above=($(".top")||{offsetHeight:0}).offsetHeight,
         ov=-(parseFloat(getComputedStyle(pi).marginTop)||0),
         sb=$(".stk"),pp=$(".pp"),
         /* mode compact : la barre fixe porte le bouton « Commander » ; la photo laisse seulement la place du prix + de cette barre */

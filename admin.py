@@ -31,14 +31,15 @@ def tpls_of(p):   # (هاتف، تابلت، حاسوب) — المنتجات ا
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
 CASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM6.500 10v.01M17.500 14v.01"/></svg>'
 SHIELD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>'
-CLOCK='<svg class="ds-ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="ds-h" d="M12 12V7"/><path d="M12 12l3 2"/></svg>'
 CLOCK_S='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
 MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>'
 def sig(c):
-    """signature du site : © année · domaine · droits réservés (l'année se met à jour seule via app.js)"""
+    """signature du site (en français, une seule ligne) : © année · domaine · droits réservés (l'année se met à jour seule via app.js)"""
     S=c["site"].rstrip("/");host=re.sub(r"^https?://","",S)
-    return (f'<div class="sig"><p class="sig-l"><span>© <i data-y style="font-style:normal">{dt.date.today().year}</i> Kaleno</span><a href="{html.escape(S)}/">{html.escape(host)}</a></p>'
-            f'<p class="sig-l"><span class="sig-ar" dir="rtl">جميع الحقوق محفوظة</span><span>Tous droits réservés</span></p></div>')
+    return (f'<div class="sig"><p class="sig-l"><span>© <i data-y style="font-style:normal">{dt.date.today().year}</i> Kaleno</span><a href="{html.escape(S)}/">{html.escape(host)}</a><span>Tous droits réservés</span></p></div>')
+def foot(c,u):   # pied des pages produit et « merci » : petit cachet en français
+    return (f'<footer class="ft ft-s"><div class="ft-brand"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="88" height="26">'
+            f'<p class="ft-tag">L’art de vivre malin</p></div>{sig(c)}</footer>')
 def is_gif(s):return bool(re.search(r"\.gif(\?|$)",s,re.I))
 def cover(im):return next((i for i in im if not is_gif(i)),im[0] if im else "")
 def fmt_phone(wa):
@@ -292,7 +293,6 @@ def page(p,c):
     count=f'<span class="gal-count" aria-hidden="true"><b>1</b>/{len(im)}</span>' if many else ""
     gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{count}{dots}{thumbs}</div>'
     chip=lambda ic,ar,fr:f'<li>{ic}<span><b dir="rtl">{ar}</b><small>{fr}</small></span></li>'
-    dstrip='<div class="dstrip" dir="ltr" role="note"><div class="ds-in">'+CLOCK+'<b dir="rtl">التوصيل سريع بين 24 و 48 ساعة</b><i aria-hidden="true"></i><small>Livraison 24 h – 48 h</small></div><span class="ds-road" aria-hidden="true"></span></div>'
     chips='<ul class="tchips">'+chip(CASH,"الدفع عند الاستلام","Paiement à la livraison")+chip(TRUCK,"التوصيل مجاني","Livraison gratuite")+chip(SHIELD,"افحص قبل أن تدفع","Vérifiez avant de payer")+'</ul>'
     oldp=f"<s>{old} DH</s>" if off else ""
     oldpp=f'<span class="pp-o"><s>{old} DH</s><em class="off">-{off}%</em></span>' if off else ""
@@ -332,8 +332,7 @@ def page(p,c):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="{u}style.css?v={V}">
 {tplcss}<script type="application/ld+json">{ld}</script></head><body class="has-stk{tplcls}">{devjs}
-<header class="top"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
-{dstrip}
+<header class="top top-p" dir="ltr"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><p class="top-dlv">{TRUCK}<span><b dir="rtl" lang="ar">التوصيل مجاني وسريع بين 24 و 48 ساعة</b><small>Livraison gratuite · 24 h – 48 h</small></span></p></div><span class="ds-road" aria-hidden="true"></span></header>
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
 <div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>{vtop}
@@ -353,7 +352,7 @@ def page(p,c):
 <p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
 {avis_html(p["slug"])}
 </main>
-<footer class="ft ft-s"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p>{sig(c)}</footer>
+{foot(c,u)}
 <div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">Commander / اطلب الآن</a></div>
 <script src="{u}app.js?v={V}"></script></body></html>'''
     return soldout(out_html,wad) if p.get("out") else out_html
@@ -388,7 +387,7 @@ def merci(c):
 <a class="btn" href="../">العودة إلى المتجر / Boutique</a>
 <p class="fm-help mx-help"><span dir="rtl">عندك استفسار؟</span><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></div>
 <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></main>
-<footer class="ft ft-s"><img class="ft-logo" src="../assets/logo.svg" alt="Kaleno" width="156" height="46"><p class="ft-tag">L’art de vivre <span>malin.</span></p><p class="ar" dir="rtl">فن العيش الذكي</p>{sig(c)}</footer>
+{foot(c,"../")}
 <script src="../app.js?v={V}"></script></body></html>'''
 def catlist(P):
     """la liste des catégories de l'accueil suit categories.json (les nouvelles n'apparaissent qu'avec un produit publié)"""
