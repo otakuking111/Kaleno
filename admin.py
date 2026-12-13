@@ -21,6 +21,9 @@ def tpl_of(v):
     try:v=int(v)
     except Exception:return 3
     return v if v in TPLS else 3
+def tpls_of(p):   # (هاتف، تابلت، حاسوب) — المنتجات القديمة: نفس التصميم للجميع
+    m=tpl_of(p.get("tpl",3))
+    return m,tpl_of(p.get("tpl_t",m)),tpl_of(p.get("tpl_d",m))
 ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="%s"/></svg>'
 CASH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM6.500 10v.01M17.500 14v.01"/></svg>'
 SHIELD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>'
@@ -249,9 +252,14 @@ def page(p,c):
     wa=c["whatsapp"];wad=re.sub(r"\D","",wa);price=p["price"];old=p.get("old_price") or 0
     off=round((1-price/old)*100) if old and old>price else 0
     cv=cover(im);desc=p.get("desc","");tel="+"+re.sub(r"\D","",wa);show=fmt_phone(wa)
-    V=ver();tn=tpl_of(p.get("tpl",3))
-    tplcss=f'<link rel="stylesheet" href="{u}tpl.css?v={tplver()}">' if tn!=3 else "";tplcls=f" tpl tpl-{tn}" if tn!=3 else ""
+    V=ver();tn,tt,td=tpls_of(p);multi=not(tn==tt==td)
+    tplcss=f'<link rel="stylesheet" href="{u}tpl.css?v={tplver()}">' if (tn,tt,td)!=(3,3,3) else "";tplcls=f" tpl tpl-{tn}" if tn!=3 else ""
     badge='<span class="badge">PROMO</span>' if off else ""
+    # يختار المتصفح التصميم حسب الجهاز قبل رسم الصفحة (اللمس + أصغر ضلع للشاشة، وإلا عرض النافذة)
+    devjs=('<script>(function(c,b){function f(){var w=innerWidth,t=matchMedia("(pointer:coarse)").matches,'
+           'n=c[(t?Math.min(screen.width,screen.height)<600:w<600)?0:(t||w<1024)?1:2];'
+           'b.classList.remove("tpl","tpl-1","tpl-2","tpl-4","tpl-5","tpl-6");if(n!=3)b.classList.add("tpl","tpl-"+n)}'
+           f'f();addEventListener("resize",f)}})([{tn},{tt},{td}],document.body)</script>') if multi else ""
     GS="(max-width:899px) 100vw,(max-width:1400px) 45vw,640px"   # largeur réelle de la photo : le navigateur choisit 800 px ou l'original
     FS="(max-width:639px) calc(100vw - 48px),380px"
     def ri(x,sizes):
@@ -289,12 +297,12 @@ def page(p,c):
         if (R/v).exists():return f'<video data-av muted loop playsinline preload="none" poster="{u}{f["img"]}" aria-label="{alt}"><source src="{u}{v}" type="video/mp4"></video>'
         src,ss=ri(f["img"],FS)
         return f'<img loading="lazy" decoding="async" src="{src}"{ss} alt="{alt}">'
-    sl=p["slug"];vf=R/"assets"/"products"/f"{sl}-video.mp4"   # une vidéo « <slug>-video.mp4 » (+ « <slug>-video.jpg » en aperçu) posée dans assets/products s'affiche seule sous la description
+    sl=p["slug"];vrel=p.get("_v") or f"assets/products/{sl}-video.mp4";vprel=p.get("_vp") or f"assets/products/{sl}-video.jpg";vf=R/vrel   # une vidéo « <slug>-video.mp4 » (+ « <slug>-video.jpg » en aperçu) posée dans assets/products s'affiche seule sous la description
     pvid=""
     if vf.exists():
-        po=f' poster="{u}assets/products/{sl}-video.jpg"' if (R/"assets"/"products"/f"{sl}-video.jpg").exists() else ""
+        po=f' poster="{u}{vprel}"' if (R/vprel).exists() else ""
         pvid=(f'<section class="pvid" aria-label="Vidéo du produit · فيديو المنتج"><div class="sec-h"><span dir="rtl">شاهدها وهي تعمل</span><b aria-hidden="true">{PLAY}</b></div>'
-              f'<div class="pvid-fr"><video data-av data-tap muted loop playsinline preload="none"{po} aria-label="{n}"><source src="{u}assets/products/{sl}-video.mp4" type="video/mp4"></video>'
+              f'<div class="pvid-fr"><video data-av data-tap muted loop playsinline preload="none"{po} aria-label="{n}"><source src="{u}{vrel}" type="video/mp4"></video>'
               f'<button type="button" class="pvid-b" aria-label="Lire la vidéo / تشغيل الفيديو">{PLAY}</button></div></section>')
     feats="".join(
         (f'<article class="feat"><div class="feat-img">{fimg(f)}</div>' if f.get("img") else '<article class="feat nm">')+
@@ -312,7 +320,7 @@ def page(p,c):
 <link rel="icon" href="{u}assets/icon.png"><link rel="apple-touch-icon" href="{u}assets/icon.png">{preload}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="{u}style.css?v={V}">
-{tplcss}<script type="application/ld+json">{ld}</script></head><body class="has-stk{tplcls}">
+{tplcss}<script type="application/ld+json">{ld}</script></head><body class="has-stk{tplcls}">{devjs}
 <header class="top"><div class="top-in"><a class="top-logo" href="{u}" aria-label="Kaleno — accueil"><img src="{u}assets/logo.svg" alt="Kaleno" width="102" height="30"></a><div class="top-act"><a class="ic-btn wa" href="https://wa.me/{wa}" aria-label="WhatsApp — écrivez-nous">{WA}</a></div></div></header>
 {dstrip}
 <main>
@@ -381,6 +389,58 @@ def store(s,i):
         rel=f"assets/products/{s}-{hashlib.sha1(raw).hexdigest()[:10]}.{'jpg' if m.group(1)=='jpeg' else m.group(1)}"
         (R/rel).write_bytes(raw);make_der(rel);return rel
     return i if isinstance(i,str) and re.fullmatch(r"assets/products/[\w.\-]+",i) and (R/i).exists() else None
+def ffbin():
+    """ffmpeg : dans le PATH, sinon fourni par le paquet Python « imageio-ffmpeg » (pip install imageio-ffmpeg : marche aussi sur les Mac Intel sans Homebrew), sinon un fichier « ffmpeg » posé à côté de admin.py"""
+    f=shutil.which("ffmpeg")
+    if f:return f
+    try:
+        import imageio_ffmpeg;f=imageio_ffmpeg.get_ffmpeg_exe()
+        if f and Path(f).exists():return f
+    except Exception:pass
+    for c in (R/"ffmpeg",R/"ffmpeg.exe"):
+        if c.exists():return str(c)
+    return None
+VID_RE=re.compile(r"data:(?:video/[\w.+\-]+|application/octet-stream);base64,(.+)$",re.S)
+def vid_raw(v):
+    """data-URL vidéo -> octets (ou None)"""
+    m=VID_RE.match(v) if isinstance(v,str) else None
+    return base64.b64decode(m.group(1)) if m else None
+def transcode(raw,out,maxd=720):
+    """réduit n'importe quelle vidéo à un MP4 léger pour le web : H.264, muet (elles tournent en boucle sans son),
+    720 px max, 30 i/s, démarrage rapide (faststart), 30 s max. Vise ≤ 1,5 Mo : sinon deuxième passe plus compacte."""
+    ff=ffbin();out=Path(out);out.parent.mkdir(parents=True,exist_ok=True)
+    if not ff:
+        if raw[4:8]==b"ftyp" and len(raw)<=3_000_000:out.write_bytes(raw);return   # déjà un petit MP4 : gardé tel quel
+        raise ValueError("ffmpeg n'est pas installé sur ton ordinateur : il sert à alléger la vidéo. Installe-le : écris dans Terminal  pip3 install imageio-ffmpeg  (ou, sur Mac avec Apple Silicon : brew install ffmpeg), puis relance admin.py et réessaie.")
+    tmp=out.with_suffix(".src");tmp.write_bytes(raw)
+    try:
+        for crf,md in ((28,maxd),(32,min(maxd,540)),(36,min(maxd,432))):
+            r=subprocess.run([ff,"-y","-v","error","-i",str(tmp),"-t","30","-an","-vf",f"scale={md}:{md}:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
+                "-c:v","libx264","-preset","slow","-crf",str(crf),"-profile:v","main","-pix_fmt","yuv420p","-movflags","+faststart",str(out)],capture_output=True,timeout=600)
+            if r.returncode or not out.exists():raise ValueError("Impossible de lire cette vidéo (format non pris en charge). Essaie un MP4 ou MOV.")
+            if out.stat().st_size<=1_500_000:break
+    finally:
+        tmp.unlink(missing_ok=True)
+def poster(mp4,jpg):
+    """image d'aperçu = une image de la vidéo"""
+    ff=ffbin()
+    if not ff:return False
+    r=subprocess.run([ff,"-y","-v","error","-ss","0.4","-i",str(mp4),"-frames:v","1","-q:v","3",str(jpg)],capture_output=True,timeout=120)
+    if r.returncode or not Path(jpg).exists():   # vidéo plus courte que 0,4 s
+        r=subprocess.run([ff,"-y","-v","error","-i",str(mp4),"-frames:v","1","-q:v","3",str(jpg)],capture_output=True,timeout=120)
+    return Path(jpg).exists()
+def vsave(raw,sub=None):
+    """vidéo envoyée -> (chemin mp4, chemin jpg d'aperçu) dans assets/products/<sub>, nommés d'après son contenu (même vidéo = même fichier)"""
+    h=hashlib.sha1(raw).hexdigest()[:12];d=R/"assets"/"products"/(sub or "");base=f"assets/products/{(sub+'/') if sub else ''}v-{h}"
+    if not (R/(base+".mp4")).exists():transcode(raw,R/(base+".mp4"))
+    if not (R/(base+".jpg")).exists():poster(R/(base+".mp4"),R/(base+".jpg"))
+    return base+".mp4",base+".jpg"
+def vdel(*rels):
+    for r in rels:
+        if r:
+            try:(R/r).unlink()
+            except Exception:pass
+
 def clean_assets():
     """supprime les fichiers de assets/products/ que plus aucun produit n'utilise (GIF lourds inclus)"""
     try:P=json.loads(PJ.read_text("utf8"))
@@ -400,11 +460,34 @@ def save(b):
     for f in b.get("features",[]):
         t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
         if not t and not d:continue
-        g={"t":t,"d":d};im=store(s,f.get("img"))
+        g={"t":t,"d":d};im=store(s,f.get("img"));vd=f.get("vid")
+        if isinstance(vd,str) and vd.startswith("data:"):   # nouvelle vidéo pour cette fonctionnalité
+            raw=vid_raw(vd)
+            if raw is None:return {"ok":False,"err":"ملف الفيديو غير صالح."}
+            try:m,j=vsave(raw,"_preview")
+            except ValueError as x:return {"ok":False,"err":str(x)}
+            if not im:
+                if not (R/j).exists():return {"ok":False,"err":"أضف صورة لهذه الميزة (تعذر استخراج صورة من الفيديو)."}
+                im=f"assets/products/{s}-{Path(j).stem}.jpg";shutil.copyfile(R/j,R/im);make_der(im)
+            shutil.copyfile(R/m,R/(re.sub(r"\.\w+$","",im)+".mp4"))
+        elif isinstance(vd,str) and im and re.fullmatch(r"assets/products/[\w.\-]+\.mp4",vd) and (R/vd).exists():   # vidéo déjà publiée : elle suit la photo
+            tg=re.sub(r"\.\w+$","",im)+".mp4"
+            if tg!=vd:shutil.copyfile(R/vd,R/tg)
+        elif vd=="" and im:vdel(re.sub(r"\.\w+$","",im)+".mp4")   # vidéo retirée
         if im:g["img"]=im
         feats.append(g)
     p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in CATS else "gadgets","tpl":tpl_of(b.get("tpl",old.get("tpl",3) if old else 3)),"updated":dt.date.today().isoformat()}
+    for k in ("tpl_t","tpl_d"):p[k]=tpl_of(b.get(k,(old or {}).get(k,p["tpl"])))
     if not p["name_fr"] or not p["price"] or not out:return {"ok":False,"err":"Nom, prix et au moins 1 photo dans le carrousel sont obligatoires."}
+    vd=b.get("video")
+    if isinstance(vd,str) and vd.startswith("data:"):   # vidéo du produit : allégée, puis « <slug>-video.mp4 » (+ aperçu .jpg)
+        raw=vid_raw(vd)
+        if raw is None:return {"ok":False,"err":"ملف الفيديو غير صالح."}
+        try:m,j=vsave(raw,"_preview")
+        except ValueError as x:return {"ok":False,"err":str(x)}
+        shutil.copyfile(R/m,R/f"assets/products/{s}-video.mp4")
+        if (R/j).exists():shutil.copyfile(R/j,R/f"assets/products/{s}-video.jpg")
+    elif vd=="":vdel(f"assets/products/{s}-video.mp4",f"assets/products/{s}-video.jpg")
     wj(PJ,[p if x["slug"]==s else x for x in P] if old else P+[p]);clean_assets();rebuild();return {"ok":True,"slug":s}
 DRAFTS={}
 def pstore(i):
@@ -423,20 +506,36 @@ def draft(b):
     for f in b.get("features",[]):
         t,d=str(f.get("t","")).strip(),str(f.get("d","")).strip()
         if not t and not d:continue
-        g={"t":t,"d":d};im=pstore(f.get("img"))
+        g={"t":t,"d":d};im=pstore(f.get("img"));vd=f.get("vid");m=j=None
+        try:
+            raw=vid_raw(vd)
+            if raw is not None:m,j=vsave(raw,"_preview")
+            elif isinstance(vd,str) and re.fullmatch(r"assets/products/[\w.\-]+\.mp4",vd) and (R/vd).exists():m=vd
+        except ValueError as x:return {"ok":False,"err":str(x)}
+        if m:   # la vidéo est copiée à côté d'une copie de la photo, dans _preview : rien n'est écrit près des vrais fichiers
+            src=im if im and not is_gif(im) else (j if j and (R/j).exists() else None)
+            if src:
+                nb=f"assets/products/_preview/f-{hashlib.sha1((m+src).encode()).hexdigest()[:12]}";ext=Path(src).suffix
+                shutil.copyfile(R/src,R/(nb+ext));shutil.copyfile(R/m,R/(nb+".mp4"));im=nb+ext
         if im:g["img"]=im
         feats.append(g)
     try:price=float(b.get("price") or 0) or 199;price=int(price) if price==int(price) else price
     except Exception:price=199
     try:old=float(b.get("old_price") or 0);old=int(old) if old==int(old) else old
     except Exception:old=0
-    p={"slug":"_pv","sku":"","name_fr":(b.get("name_fr") or "").strip() or "Nom du produit","name_ar":(b.get("name_ar") or "").strip() or "اسم المنتج","price":price,"old_price":old,"images":out,"features":feats,"desc":(b.get("desc") or "").strip() or "وصف المنتج يظهر هنا.","category":"gadgets","tpl":3}
+    pv={};vd=b.get("video")
+    try:
+        raw=vid_raw(vd)
+        if raw is not None:m,j=vsave(raw,"_preview");pv={"_v":m,"_vp":j}
+        elif isinstance(vd,str) and re.fullmatch(r"assets/products/[\w.\-]+\.mp4",vd) and (R/vd).exists():pv={"_v":vd,"_vp":vd[:-4]+".jpg"}
+    except ValueError as x:return {"ok":False,"err":str(x)}
+    p={**pv,"slug":"_pv","sku":"","name_fr":(b.get("name_fr") or "").strip() or "Nom du produit","name_ar":(b.get("name_ar") or "").strip() or "اسم المنتج","price":price,"old_price":old,"images":out,"features":feats,"desc":(b.get("desc") or "").strip() or "وصف المنتج يظهر هنا.","category":"gadgets","tpl":3}
     did=secrets.token_hex(6);DRAFTS.clear();DRAFTS[did]=p;return {"ok":True,"id":did}
 def preview_html(did,t):
     p=DRAFTS.get(did)
     if not p:return None
     c=dict(rj(CF,{}));c["sheet"]=""   # l'aperçu n'envoie jamais de commande
-    h=page(dict(p,tpl=tpl_of(t)),c)
+    h=page(dict(p,tpl=tpl_of(t),tpl_t=tpl_of(t),tpl_d=tpl_of(t)),c)
     return h.replace("app.js?v=","app.js?pv=1&v=")
 
 def git(*a):
@@ -554,8 +653,15 @@ def web(path,b):
         if path=="pageimgs":return {"ok":True,"items":pageimgs(b["url"],gif)}
         return grab(b["url"],gif)
     except Exception as e:return {"ok":False,"err":"Erreur : "+str(e)[:160]}
+def pview(p):
+    """produit + champs calculés pour l'éditeur : vidéo du produit et vidéo de chaque fonctionnalité (fichiers .mp4 présents)"""
+    q=dict(p);v=f'assets/products/{p["slug"]}-video.mp4';q["video"]=v if (R/v).exists() else ""
+    fs=[]
+    for f in p.get("features",[]):
+        m=re.sub(r"\.\w+$","",f["img"])+".mp4" if f.get("img") else "";fs.append(dict(f,vid=m if m and (R/m).exists() else ""))
+    q["features"]=fs;return q
 def api(path,b):
-    if path=="state":return {"products":rj(PJ,[]),"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token()),"hasKey":KF.exists(),"since":(stats_since().strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else "")}
+    if path=="state":return {"products":[pview(p) for p in rj(PJ,[])],"config":rj(CF,{}),"avis":rj(RV,[]),"hasToken":bool(gc_token()),"hasKey":KF.exists(),"since":(stats_since().strftime("%Y-%m-%dT%H:%M:%SZ") if stats_since() else "")}
     if path in("gc_stats","gc_test","gc_token"):return gc_api(path if path!="gc_stats" else "gc_stats",b or {})
     if path.startswith("avis_"):return avis_api(path,b)
     if path in("orders_list","order_st","order_del"):return orders_api(path,b or {})
@@ -588,7 +694,13 @@ class H(BaseHTTPRequestHandler):
             if s.headers.get("X-Token")!=TOKEN:return s.send(403,"no","text/plain")
             return s.send(200,json.dumps(api(p[5:],None)),"application/json")
         f=(R/(p.lstrip("/") or "index.html"));f=f/"index.html" if f.is_dir() else f
-        if f.resolve().is_relative_to(R) and f.suffix in(".html",".css",".js",".json",".png",".jpg",".webp",".gif",".svg",".woff2",".xml",".mp3",".wav") and f.exists():
+        if f.resolve().is_relative_to(R) and f.suffix in(".html",".css",".js",".json",".png",".jpg",".webp",".gif",".svg",".woff2",".xml",".mp3",".wav",".mp4") and f.exists():
+            if f.suffix==".mp4":   # vidéos : requêtes « Range » (nécessaires à Safari et au défilement dans la vidéo)
+                d=f.read_bytes();n=len(d);rg=re.match(r"bytes=(\d*)-(\d*)",s.headers.get("Range",""))
+                a,z=(int(rg.group(1) or 0),int(rg.group(2)) if rg.group(2) else n-1) if rg else (0,n-1);z=min(z,n-1)
+                s.send_response(206 if rg else 200);s.send_header("Content-Type","video/mp4");s.send_header("Accept-Ranges","bytes");s.send_header("Content-Length",str(z-a+1))
+                if rg:s.send_header("Content-Range",f"bytes {a}-{z}/{n}")
+                s.end_headers();s.wfile.write(d[a:z+1]);return
             return s.send(200,f.read_bytes(),{"html":"text/html;charset=utf-8","css":"text/css","js":"text/javascript","json":"application/json","xml":"text/xml","svg":"image/svg+xml","jpg":"image/jpeg","woff2":"font/woff2","mp3":"audio/mpeg","wav":"audio/wav"}.get(f.suffix[1:],"image/"+f.suffix[1:]))
         s.send(404,"404","text/plain")
     def do_POST(s):
