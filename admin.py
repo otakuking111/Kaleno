@@ -296,7 +296,7 @@ def page(p,c):
     chips='<ul class="tchips">'+chip(CASH,"الدفع عند الاستلام","Paiement à la livraison")+chip(TRUCK,"التوصيل مجاني","Livraison gratuite")+chip(SHIELD,"افحص قبل أن تدفع","Vérifiez avant de payer")+'</ul>'
     wamsg=urllib.parse.quote(f'السلام عليكم، بغيت نستفسر على هاد المنتج: {p["name_fr"]}\n{S}/p/{p["slug"]}/')
     wabtn=(f'<a class="pwa" href="https://wa.me/{wad}?text={wamsg}" target="_blank" rel="noopener" aria-label="WhatsApp — عندك سؤال؟ Une question ?">{WA}'
-           '<span><b dir="rtl">عندك سؤال؟ تواصل معنا على واتساب</b><small>Une question ? Écrivez-nous</small></span></a>')
+           '<span><b dir="rtl">عندك سؤال؟ اضغط هنا وتواصل معنا عبر الواتس اب</b><small>Une question ? Cliquez ici et écrivez-nous</small></span></a>')
     oldp=f"<s>{old} DH</s>" if off else ""
     oldpp=f'<span class="pp-o"><s>{old} DH</s><em class="off">-{off}%</em></span>' if off else ""
     fdir=lambda t:"rtl" if re.search(r"[\u0600-\u06ff]",t) else "ltr"
