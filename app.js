@@ -320,7 +320,7 @@ const normTel=v=>{let d=String(v??"").replace(/[\u0660-\u0669]/g,c=>c.charCodeAt
 const telOk=v=>/^0[5-7]\d{8}$/.test(v);
 const telIn=f&&f.elements.tel;
 if(telIn){
- const chk=()=>telIn.setCustomValidity(telOk(normTel(telIn.value))?"":"رقم الهاتف غير صحيح، مثال: 0612345678 · Numéro invalide, ex : 0612345678");
+ const chk=()=>telIn.setCustomValidity(telOk(normTel(telIn.value))?"":"Numéro invalide, ex : 0612345678 · رقم الهاتف غير صحيح، مثال: 0612345678");
  const clean=()=>{const n=normTel(telIn.value);if(telOk(n)&&n!==telIn.value)telIn.value=n;chk()};
  telIn.addEventListener("input",chk);telIn.addEventListener("change",clean);telIn.addEventListener("blur",clean);
  telIn.addEventListener("paste",()=>setTimeout(clean));
@@ -350,10 +350,9 @@ const build=()=>{
  const tot=f.dataset.price*qte,base=vl?f.dataset.p+" ("+vl+")":f.dataset.p,name=qte>1?base+" ×"+qte:base,id=mkId(),data={};
  d.forEach((v,k)=>{data[k]=v});   // compatible avec l'ancien script Google : « Produit » = nom ×N, « Prix » = total
  Object.assign(data,{nom,tel,ville,produit:name,prix:tot,qte,sku,prix_unitaire:f.dataset.price,date:new Date().toLocaleString("fr-MA"),oid:id});
- if(vl)data.variante=vl;
  return cur={id,sig,url:f.dataset.sheet,data,t:Date.now(),name,tot}};
 const ff=$("#ff"),ffwa=$("#ff-wa"),ffr=$("#ff-r");
-const waText=o=>["طلب جديد (تعذر إرساله من الموقع)","المنتج: "+o.name,...(o.data.variante?["SKU: "+o.data.sku]:[]),"المجموع: "+o.tot+" DH","الاسم: "+o.data.nom,"الهاتف: "+o.data.tel,"المدينة: "+o.data.ville,"المرجع: "+o.id].join("\n");
+const waText=o=>["طلب جديد (تعذر إرساله من الموقع)","المنتج: "+o.name,...(o.data.sku?["SKU: "+o.data.sku]:[]),"المجموع: "+o.tot+" DH","الاسم: "+o.data.nom,"الهاتف: "+o.data.tel,"المدينة: "+o.data.ville,"المرجع: "+o.id].join("\n");
 const failShow=o=>{ffwa.href="https://wa.me/"+(f.dataset.wa||"")+"?text="+encodeURIComponent(waText(o));ffr.disabled=false;ff.hidden=false;
  ff.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
 const run=async o=>{

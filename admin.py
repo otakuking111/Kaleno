@@ -34,9 +34,9 @@ SHIELD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500
 CLOCK_S='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
 MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>'
 def sig(c):
-    """signature du site (en français, une seule ligne) : © année · domaine · droits réservés (l'année se met à jour seule via app.js)"""
-    S=c["site"].rstrip("/");host=re.sub(r"^https?://","",S)
-    return (f'<div class="sig"><p class="sig-l"><span>© <i data-y style="font-style:normal">{dt.date.today().year}</i> Kaleno</span><a href="{html.escape(S)}/">{html.escape(host)}</a><span>Tous droits réservés</span></p></div>')
+    """signature du site (en français, une seule ligne) : © année · Instagram · droits réservés (l'année se met à jour seule via app.js)"""
+    ig=re.sub(r"[^\w.]","",str(c.get("instagram") or "kaleno.maroc"))
+    return (f'<div class="sig"><p class="sig-l"><span>© <i data-y style="font-style:normal">{dt.date.today().year}</i> Kaleno</span><a href="https://www.instagram.com/{ig}/" target="_blank" rel="noopener">{ig}</a><span>Tous droits réservés</span></p></div>')
 def foot(c,u):   # pied des pages produit et « merci » : petit cachet en français
     return (f'<footer class="ft ft-s"><div class="ft-brand"><img class="ft-logo" src="{u}assets/logo.svg" alt="Kaleno" width="88" height="26">'
             f'<p class="ft-tag">L’art de vivre malin</p></div>{sig(c)}</footer>')
@@ -91,11 +91,11 @@ def avis_html(s):
     more=f'<button type="button" class="av-all"{"" if len(L)>3 else " hidden"}>Voir tous les avis ({len(L)}) · <span dir="rtl">عرض كل الآراء</span></button>' if L else ""
     x='<button type="button" class="av-x" aria-label="Masquer les avis / إخفاء الآراء"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' if L else ""
     return f'''<section class="avis" id="avis"><svg class="av-top" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg><div class="w"><div class="av-head"><h2>Avis des clients <span class="ar" dir="rtl">آراء الزبائن</span></h2>{x}</div>{body}{more}
-<details class="av-w"><summary><span dir="rtl">اكتب رأيك</span> · Donnez votre avis</summary><button type="button" class="av-fx" aria-label="Fermer le formulaire / إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><form id="avf" data-slug="{e(s)}">
-<input name="nom" maxlength="40" placeholder="اسمك / Votre prénom" aria-label="الاسم / Prénom" required>
-<textarea name="avis" rows="3" maxlength="400" placeholder="اكتب رأيك / Votre avis" aria-label="رأيك / Votre avis" required></textarea>
+<details class="av-w"><summary>Donnez votre avis · <span dir="rtl">اكتب رأيك</span></summary><button type="button" class="av-fx" aria-label="Fermer le formulaire / إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><form id="avf" data-slug="{e(s)}">
+<input name="nom" maxlength="40" placeholder="Votre prénom / اسمك" aria-label="Prénom / الاسم" required>
+<textarea name="avis" rows="3" maxlength="400" placeholder="Votre avis / اكتب رأيك" aria-label="Votre avis / رأيك" required></textarea>
 <input class="av-hp" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn">إرسال / Envoyer</button></form></details><a class="btn av-cta" href="#order">Commander / اطلب الآن</a></div><svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></section>'''
+<button class="btn">Envoyer / إرسال</button></form></details><a class="btn av-cta" href="#order">Commander / اطلب الآن</a></div><svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></section>'''
 def avis_add(slug,nom,text,rid=None):
     nom,text=str(nom).strip()[:40],str(text).strip()[:400]
     if not nom or not text or not any(p["slug"]==slug for p in rj(PJ,[])):return {"ok":False,"err":"Produit, nom et avis obligatoires."}
@@ -294,6 +294,9 @@ def page(p,c):
     gallery=f'<div class="gal" id="gal" dir="ltr" role="region" aria-roledescription="carousel" aria-label="Photos du produit"><div class="gal-track" tabindex="0">{slides}</div>{nav}{count}{dots}{thumbs}</div>'
     chip=lambda ic,ar,fr:f'<li>{ic}<span><b dir="rtl">{ar}</b><small>{fr}</small></span></li>'
     chips='<ul class="tchips">'+chip(CASH,"الدفع عند الاستلام","Paiement à la livraison")+chip(TRUCK,"التوصيل مجاني","Livraison gratuite")+chip(SHIELD,"افحص قبل أن تدفع","Vérifiez avant de payer")+'</ul>'
+    wamsg=urllib.parse.quote(f'السلام عليكم، بغيت نستفسر على هاد المنتج: {p["name_fr"]}\n{S}/p/{p["slug"]}/')
+    wabtn=(f'<a class="pwa" href="https://wa.me/{wad}?text={wamsg}" target="_blank" rel="noopener" aria-label="WhatsApp — عندك سؤال؟ Une question ?">{WA}'
+           '<span><b dir="rtl">عندك سؤال؟ تواصل معنا على واتساب</b><small>Une question ? Écrivez-nous</small></span></a>')
     oldp=f"<s>{old} DH</s>" if off else ""
     oldpp=f'<span class="pp-o"><s>{old} DH</s><em class="off">-{off}%</em></span>' if off else ""
     fdir=lambda t:"rtl" if re.search(r"[\u0600-\u06ff]",t) else "ltr"
@@ -336,19 +339,19 @@ def page(p,c):
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
 <div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p><div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order"><span>Commander / اطلب الآن</span><i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a></div>{vtop}
-{chips}</div></div>
+{chips}{wabtn}</div></div>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <section class="pbody"><div class="w"><p class="pdesc" dir="auto">{e(desc)}</p>{pvid}{feats}</div></section>
 <section class="order">{wave_top.replace("f-deep","f-deep")}
 <form class="fm{' has-var' if hv else ''}" id="of" data-sheet="{e(c.get("sheet",""))}" data-p="{n}" data-price="{price}" data-sku="{e(p.get("sku",""))}" data-wa="{wad}"{vdata}><h2 id="order">Commandez maintenant <span class="ar" dir="rtl">اطلب الآن</span></h2><p class="fm-note"><span>Paiement à la livraison</span><span dir="rtl">الدفع عند الاستلام</span></p>
 <div class="fm-sum"><img src="{small(cv)}" alt=""><span>{n}{vsel}<b id="qt">{price} DH</b><small id="qs" hidden></small></span>
-{vfm}<div class="qty-row"><span class="qty-l"><b dir="rtl">الكمية</b> · Quantité</span><div class="qty" role="group" aria-label="الكمية / Quantité"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
+{vfm}<div class="qty-row"><span class="qty-l"><span>Quantité ·</span><b dir="rtl">الكمية</b></span><div class="qty" role="group" aria-label="Quantité / الكمية"><button type="button" id="qm" aria-label="Moins / أقل" disabled>{ARROW%"M5 12h14"}</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Plus / أكثر">{ARROW%"M12 5v14M5 12h14"}</button></div></div></div>
 <p class="fm-free dlv-f">{TRUCK}<span><b dir="rtl">توصيل مجاني وسريع بين 24 و 48 ساعة</b><small>Livraison gratuite · 24 h – 48 h</small></span></p>
-<input name="nom" autocomplete="name" placeholder="اكتب اسمك الكامل / Votre nom complet" aria-label="الاسم الكامل / Nom complet" required>
-<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="اكتب رقم هاتفك / Votre téléphone" title="Ex : 0612345678 · مثال: 0612345678" aria-label="رقم الهاتف / Téléphone" required>
-<input name="ville" autocomplete="address-level2" placeholder="اكتب مدينتك / Votre ville" aria-label="المدينة / Ville" required>
+<input name="nom" autocomplete="name" placeholder="Votre nom complet / اكتب اسمك الكامل" aria-label="Nom complet / الاسم الكامل" required>
+<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Votre téléphone / اكتب رقم هاتفك" title="Ex : 0612345678 · مثال: 0612345678" aria-label="Téléphone / رقم الهاتف" required>
+<input name="ville" autocomplete="address-level2" placeholder="Votre ville / اكتب مدينتك" aria-label="Ville / المدينة" required>
 <button class="btn">Commander / اطلب الآن</button>
-<div class="fm-warn fm-fail" id="ff" role="alert" hidden>{WARN}<div><p><b>تعذر إرسال طلبك بسبب ضعف الاتصال بالإنترنت.</b> طلبك محفوظ على هاتفك وسنعيد إرساله تلقائياً عند عودة الاتصال، ويمكنك أيضاً إرساله الآن عبر واتساب.</p><small dir="ltr">Connexion instable : votre commande est enregistrée sur votre téléphone et sera renvoyée automatiquement. Vous pouvez aussi l’envoyer par WhatsApp.</small><div class="ff-act"><a class="btn" id="ff-wa" href="https://wa.me/{wad}" target="_blank" rel="noopener">{WA}<span>إرسال الطلب عبر واتساب</span></a><button type="button" class="ff-r" id="ff-r">إعادة المحاولة · Réessayer</button></div></div></div>
+<div class="fm-warn fm-fail" id="ff" role="alert" hidden>{WARN}<div><p><b>تعذر إرسال طلبك بسبب ضعف الاتصال بالإنترنت.</b> طلبك محفوظ على هاتفك وسنعيد إرساله تلقائياً عند عودة الاتصال، ويمكنك أيضاً إرساله الآن عبر واتساب.</p><small dir="ltr">Connexion instable : votre commande est enregistrée sur votre téléphone et sera renvoyée automatiquement. Vous pouvez aussi l’envoyer par WhatsApp.</small><div class="ff-act"><a class="btn" id="ff-wa" href="https://wa.me/{wad}" target="_blank" rel="noopener">{WA}<span>إرسال الطلب عبر واتساب</span></a><button type="button" class="ff-r" id="ff-r"><span dir="ltr">Réessayer</span> · <span dir="rtl">إعادة المحاولة</span></button></div></div></div>
 <p class="fm-help"><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></form></section>
 {avis_html(p["slug"])}
 </main>
@@ -364,7 +367,7 @@ def soldout(h,wad):
           f'<a class="btn" href="https://wa.me/{wad}">WhatsApp</a></div>')
     h=re.sub(r'<form class="fm" id="of".*?</form>',lambda m:note,h,count=1,flags=re.S)
     h=re.sub(r'(<figure class="gal-slide"[^>]*>)(?:<span class="badge">PROMO</span>)?',lambda m:m.group(1)+'<span class="badge out">نافد</span>',h,count=1)
-    h=h.replace('<span>Commander / اطلب الآن</span>','<span>نافد حالياً / Épuisé</span>').replace('>Commander / اطلب الآن</a>','>نافد حالياً / Épuisé</a>')
+    h=h.replace('<span>Commander / اطلب الآن</span>','<span>Épuisé / نافد حالياً</span>').replace('>Commander / اطلب الآن</a>','>Épuisé / نافد حالياً</a>')
     h=h.replace('class="btn" id="cta"','class="btn btn-out" id="cta"').replace('class="btn av-cta"','class="btn av-cta btn-out"').replace('<div class="stk">','<div class="stk is-out">')
     return h.replace("https://schema.org/InStock","https://schema.org/OutOfStock")
 HRS_AR=f'<br><span class="mx-hrs">{CLOCK_S}<span>التأكيد من 10 صباحاً إلى 7 مساءً</span></span>'
@@ -383,9 +386,9 @@ def merci(c):
 <p class="mx-sum" id="mx-sum" hidden><span id="mx-p"></span><span dir="rtl">رقم هاتفك: <b dir="ltr" id="mx-tel"></b></span><span dir="rtl" id="mx-idw" hidden>رقم طلبك: <b dir="ltr" id="mx-id"></b></span></p>
 <svg class="pfold-wave" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true"><path class="f-cream" d="M0 16C260 -2 560 4 860 18S1260 30 1440 10V30H0Z"/></svg></section>
 <div class="mx"><div class="mx-late" id="mx-late" role="status" hidden>{MOON}<div><b></b><small></small></div></div><ol dir="rtl">{steps}</ol>
-<section class="mx-more" id="mx-more" aria-label="Autres produits" hidden><h2><span dir="rtl">قد يعجبك أيضاً</span> <span>Vous aimerez aussi</span></h2><div class="grid" id="mx-grid"></div></section>
-<a class="btn" href="../">العودة إلى المتجر / Boutique</a>
-<p class="fm-help mx-help"><span dir="rtl">عندك استفسار؟</span><span>Une question ?</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></div>
+<section class="mx-more" id="mx-more" aria-label="Autres produits" hidden><h2><span>Vous aimerez aussi</span> <span dir="rtl">قد يعجبك أيضاً</span></h2><div class="grid" id="mx-grid"></div></section>
+<a class="btn" href="../">Boutique / العودة إلى المتجر</a>
+<p class="fm-help mx-help"><span>Une question ?</span><span dir="rtl">عندك استفسار؟</span> <a href="https://wa.me/{wa}">WhatsApp {show}</a></p></div>
 <svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-deep" d="M0 34C260 6 560 14 860 36S1260 52 1440 22V64H0Z"/></svg></main>
 {foot(c,"../")}
 <script src="../app.js?v={V}"></script></body></html>'''

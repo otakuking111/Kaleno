@@ -1088,3 +1088,57 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .cmp .fm-sum .vars-fm{padding-top:6px}
 .cmp .vo span{min-height:38px;padding:3px 12px}
 .cmp .order{padding-bottom:12px}
+
+/* ---------- Page produit : question → WhatsApp (discret, sous les 3 pastilles ; le bouton « Commander » reste l'action principale) ---------- */
+.pwa{justify-self:center;display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:8px 16px 8px 12px;border-radius:99px;color:inherit;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(127,127,127,.38);transition:box-shadow .2s,background .2s}
+.pwa svg{flex:none;width:22px;height:22px;fill:#25d366}
+.pwa span{display:grid;gap:1px;text-align:center;min-width:0}
+.pwa b{font:700 12.5px/1.4 var(--fa)}
+.pwa small{font:500 10px/1.3 var(--f);opacity:.7}
+.pwa:hover{box-shadow:inset 0 0 0 1px #25d366;background:rgba(37,211,102,.08)}
+.pwa:active{transform:scale(.98)}
+.pwa:focus-visible{outline:2px solid #25d366;outline-offset:3px}
+@media(min-width:900px){.pwa{justify-self:start;margin-top:14px}.pwa b{font-size:13.5px}.pwa small{font-size:11px}}
+
+/* ---------- Options : couleurs (pastilles + nom français) et tailles (cases) — le français à gauche, l'arabe à droite ---------- */
+.vars[hidden],.vg[hidden]{display:none!important}
+body:not(.tpl) .vars-top{justify-items:stretch}
+.vars{gap:16px;width:100%}
+.vars .vg legend,body:not(.tpl) .vars-top legend{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;width:100%;margin-bottom:9px}
+.vars .vg legend .vg-t{display:flex;align-items:baseline;gap:8px;min-width:0}
+.vars .vg legend b{font:800 13px/1.4 var(--f);letter-spacing:.02em;text-transform:uppercase}
+.vars .vg legend .vg-ar{font:800 14px/1.4 var(--fa);letter-spacing:0;text-transform:none;margin-left:auto}
+.vars .vg legend .vg-v{font:600 13.5px/1.4 var(--f);color:var(--coral);opacity:1}
+.vg-c .vg-v{display:none}
+.vg-l,body:not(.tpl) .vars-top .vg-l{justify-content:flex-start;gap:10px}
+.vg-c .vg-l{gap:6px 8px}
+/* couleurs */
+.vo-c span{flex-direction:column;justify-content:flex-start;gap:7px;min-width:56px;min-height:0;padding:5px 3px 4px;border:0;border-radius:14px;background:none;box-shadow:none;color:inherit}
+.vo-c .vo-dot{position:relative;overflow:hidden;width:38px;height:38px;background:var(--dot);outline:2px solid transparent;outline-offset:3px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.5),0 3px 8px -3px rgba(0,0,0,.45);transition:transform .15s,outline-color .15s}
+.vo-c em{font:600 11.5px/1.2 var(--f);opacity:.78;text-align:center;overflow-wrap:anywhere}
+.vo-c:hover .vo-dot{transform:scale(1.06)}
+.vo-c input:checked+span{background:none;box-shadow:none;color:inherit;border:0}
+.vo-c input:checked+span .vo-dot{outline-color:var(--coral)}
+.vo-c input:checked+span .vo-dot::before{content:"";position:absolute;left:50%;top:48%;width:8px;height:15px;border:solid var(--ck,#fff);border-width:0 2.5px 2.5px 0;transform:translate(-50%,-58%) rotate(45deg)}
+.vo-c input:checked+span em{opacity:1;font-weight:800}
+.vo-c input:focus-visible+span{outline:2px solid var(--coral);outline-offset:2px}
+.vo-c.no span{border:0;opacity:.5}
+.vo-c input:disabled+span{opacity:.5;text-decoration:none}
+.vo-c input:disabled+span .vo-dot::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 2px),rgba(0,0,0,.4) calc(50% - 2px),rgba(0,0,0,.4) calc(50% - 1px),#fff calc(50% - 1px),#fff calc(50% + 1px),rgba(0,0,0,.4) calc(50% + 1px),rgba(0,0,0,.4) calc(50% + 2px),transparent calc(50% + 2px))}
+/* tailles et autres options : cases */
+.vars .vo:not(.vo-c) span{min-width:52px;min-height:46px;padding:6px 16px;border-radius:12px;background:rgba(128,128,128,.08);font:700 15px/1.2 var(--f);position:relative;overflow:hidden}
+.vars .vo:not(.vo-c):hover span{border-color:var(--coral)}
+.vars .vo:not(.vo-c) input:checked+span{background:var(--coral);border-color:var(--coral);color:var(--ink);box-shadow:0 6px 14px -8px var(--coral)}
+.vars .vo:not(.vo-c) input:disabled+span{opacity:.4;text-decoration:none;cursor:not-allowed}
+.vars .vo:not(.vo-c) input:disabled+span::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1px),currentColor 50%,transparent calc(50% + 1px))}
+/* message « choisissez » : français à gauche, arabe à droite */
+.vars .vg-err{display:none;justify-content:space-between;gap:4px 14px;margin-top:8px}
+.vg.miss .vg-err{display:flex}
+.vars .vg-err span{display:block;font:700 12.5px/1.6 var(--f)}
+.vars .vg-err span[dir=rtl]{font-family:var(--fa);margin-left:auto}
+@media(min-width:900px){.vo-c .vo-dot{width:42px;height:42px}.vo-c span{min-width:62px}.vo-c em{font-size:12.5px}.vars .vo:not(.vo-c) span{min-width:56px;min-height:48px}}
+@media(prefers-reduced-motion:reduce){.vo-c .vo-dot{transition:none}.vo-c:hover .vo-dot{transform:none}}
+/* ordre FR | AR dans les pastilles horizontales */
+.qty-l{display:inline-flex;gap:6px;align-items:baseline}
+.ff-r{direction:ltr}
+.av-w summary b,.ff-r b{font-weight:inherit}
