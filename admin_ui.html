@@ -1204,10 +1204,10 @@ async function addFiles(files,mode,idx){
   for(const f of files){try{put(mode,idx,await procFile(f));n++}catch(e){toast(e.message||"تعذّر قراءة الملف","e")}}
   if(n&&mode=="gal")toast(`أُضيفت ${n} ${n>1?"وسائط":"وسيط"} إلى الشريط`);
 }
-function openPicker(mode,idx=0){PK={mode,idx,tab:"up",kind:"photo",cand:[]};rPK();$("#pk").classList.add("on")}
+function openPicker(mode,idx=0){PK={mode,idx,tab:"up",kind:"photo",cand:[]};rPick();$("#pk").classList.add("on")}
 function closePicker(){PK=null;$("#pk").classList.remove("on")}
 const TABS=[["up","upload","رفع من الجهاز","up2"],["link","link","رابط","link"],["se","search","بحث تلقائي","search"]];
-function rPK(){
+function rPick(){
   const g=PK.mode=="gal";
   $("#pk-t").textContent=g?"إضافة إلى الشريط العلوي":"صورة / GIF للميزة: "+(E.F[PK.idx].t||"#"+(PK.idx+1));
   $("#pk-h").textContent=g?"يمكنك إضافة عدة وسائط ثم الضغط على «تم»":"اختر وسيطاً واحداً";
@@ -1221,12 +1221,12 @@ function rPK(){
   <p><small id="pk-s"></small></p>${g&&PK.kind=="photo"?`<button class="btn ok sm" id="pk-auto">${ic("spark")}أضف 4 صور مناسبة تلقائياً</button>`:""}<div class="cand" id="pk-res"></div>`;
   bPK();if(t=="se")rCand();
 }
-$("#pk-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){PK.tab=b.dataset.t;rPK()}});
+$("#pk-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){PK.tab=b.dataset.t;rPick()}});
 function bPK(){
   const dz=$("#pk-dz");if(dz){const f=$("#pk-file");f.onchange=()=>{addFiles(f.files,PK.mode,PK.idx);f.value=""};fileDrop(dz,fs=>addFiles(fs,PK.mode,PK.idx))}
   if($("#pk-go")){$("#pk-go").onclick=pkLink;$("#pk-u").onkeydown=e=>{if(e.key=="Enter")pkLink()}}
   if($("#pk-sr")){$("#pk-sr").onclick=pkSearch;$("#pk-q").onkeydown=e=>{if(e.key=="Enter")pkSearch()};$("#pk-pg").onkeydown=e=>{if(e.key=="Enter")pkSearch()};
-    $("#pk-k").onclick=e=>{const b=e.target.closest("[data-k]");if(b){PK.kind=b.dataset.k;PK.cand=[];rPK()}};if($("#pk-auto"))$("#pk-auto").onclick=pkAuto}
+    $("#pk-k").onclick=e=>{const b=e.target.closest("[data-k]");if(b){PK.kind=b.dataset.k;PK.cand=[];rPick()}};if($("#pk-auto"))$("#pk-auto").onclick=pkAuto}
 }
 addEventListener("paste",e=>{if(!PK)return;const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();addFiles(fs,PK.mode,PK.idx)}});
 async function pkLink(){
