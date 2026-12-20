@@ -3,5 +3,18 @@
  "whatsapp": "212614350102",
  "sheet": "https://script.google.com/macros/s/AKfycbyATmNZRsRCM4mfVGUhok0Ju1WYMZ8qHGtxQKDWUehywNWXOGD_M_CgF45c-WyuL9dt/exec",
  "goatcounter": "kaleno",
- "instagram": "kaleno.maroc"
+ "instagram": "kaleno.maroc",
+ "home": [
+  2,
+  1,
+  1
+ ],
+ "promo": {
+  "on": true,
+  "ar1": "تخفيضات رأس السنة على كل المنتجات",
+  "ar2": "التوصيل مجاني وسريع بين 24 و 48 ساعة",
+  "fr1": "Soldes du Nouvel An sur tous les produits",
+  "fr2": "Livraison gratuite et rapide entre 24 et 48 h",
+  "end": "2026-12-31T23:59"
+ }
 }

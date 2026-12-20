@@ -4,6 +4,8 @@ import csv,datetime as dt,hashlib,html,io,json,math,os,re,shutil,subprocess,thre
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import variants as VR
+
 LOCK=threading.RLock()
 FEE=51                       # prélèvement de la société
 PROD="assets/products/";DRAFT=PROD+"_draft/"
@@ -131,15 +133,59 @@ def offer1(offers):
     one=[p for l,p in L if re.search(r"offer\s*1\b",l,re.I)]
     return min(one) if one else min(p for _,p in L)
 
+def se_skus(*vals):
+    """SKU personnels (SE + chiffres) : ce sont EUX qui identifient le produit dans la boutique, jamais le SKU du catalogue Shipeh (CA1234…)"""
+    out=[]
+    for v in vals:
+        for x in re.findall(r"(?<![A-Za-z0-9])SE\d+(?!\d)",str(v or ""),re.I):out.append(x.upper())
+    return list(dict.fromkeys(out))
+
+OPT_AR={"color":"اللون","colour":"اللون","size":"المقاس","model":"الموديل","type":"النوع","material":"المادة","capacity":"السعة","pack":"العدد"}
+def variants_of(V):
+    """lignes « My products » (une par SKU à moi) -> (options, variants) au format de la boutique (variants.py).
+    Un seul SKU -> ([],[]) : la page du produit ne change pas."""
+    V=[v for v in V or [] if isinstance(v,dict)]
+    if len(V)<2:return [],[]
+    def attrs(v):
+        a={str(k).lower():str(x).strip() for k,x in (v.get("attributes") or {}).items() if str(x).strip()}
+        if not a:
+            t=str(v.get("option_type") or "").lower();x=str(v.get("option_value") or v.get("raw_variant_text") or "").strip()
+            if x:a={(t if t not in("","none") else "unknown"):x}
+        return a
+    A_=[attrs(v) for v in V]
+    if any(not a for a in A_):return [],[]            # une ligne sans option : on ne devine pas
+    types=list(dict.fromkeys(k for a in A_ for k in a))
+    known=[t for t in types if t not in("unknown","other")]
+    if "unknown" in types and len(known)==1 and all(len(a)==1 for a in A_):   # « MOUVE » non classé à côté de couleurs -> même option
+        A_=[{known[0]:next(iter(a.values()))} for a in A_];types=known
+    elif any(set(a)!=set(types) for a in A_):         # options mélangées : une seule option « النوع » avec le texte brut de chaque SKU
+        A_=[{"type":str(v.get("raw_variant_text") or " / ".join(a.values()))} for v,a in zip(V,A_)];types=["type"]
+    if len(types)>VR.MAX_GROUPS:
+        A_=[{"type":" / ".join(a.values())} for a in A_];types=["type"]
+    vals=[[a[t] for a in A_] for t in types]
+    for i,col in enumerate(vals):                      # deux SKU avec la même valeur : on les distingue par le SKU
+        if len(types)==1 and len(set(col))<len(col):
+            for j,v in enumerate(V):
+                if col.count(col[j])>1:A_[j][types[0]]=f"{col[j]} · {v.get('sku')}"
+    opts=[{"name":OPT_AR.get(t,"النوع"),"values":[{"v":v} for v in dict.fromkeys(a[t] for a in A_)]} for t in types]
+    vrs=[{"c":[a[t] for t in types],"sku":sku_ok(v.get("sku")),"out":isout(first(v,"stock_level","in_stock","stock")) is True} for v,a in zip(V,A_)]
+    try:o,L=VR.clean(opts,vrs,[],[])
+    except ValueError:return [],[]
+    have={tuple(x["c"]) for x in vrs}
+    for x in L:                                        # combinaison sans SKU à moi (ex. taille × couleur absente) : non commandable
+        if tuple(x["c"]) not in have:x["out"]=True
+    return o,L
+
 def entry(src,d):
     """une ligne d'une source (catalog / mine / report) sous une forme commune"""
     if src=="report":
         g=lambda k:str(d.get(k) or "").strip()
         return {"src":src,"skus":[x for x in(sku_ok(g("SKU ديالي")),sku_ok(g("SKU الكتالوج"))) if x],"mine":sku_ok(g("SKU ديالي")),"id":"",
-          "name":g("الاسم"),"latin":"","desc":"","cat":g("الصنف"),"cost":num(g("الثمن")),"offer":None,"variants":[],
-          "out":isout(g("السطوك")) if isout(g("السطوك")) is not None else isout(g("الحالة")),"url":g("الرابط"),"imgs":[]}
-    V=[v for v in d.get("variants") or [] if isinstance(v,dict)]
-    skus=[first(d,"sku","code","reference","ref","catalog_sku")]+list(d.get("all_skus") or [])+[v.get("sku") for v in V]
+          "name":g("الاسم"),"latin":"","desc":"","features":[],"usage":"","cat":g("الصنف"),"cost":num(g("الثمن")),"offer":None,"variants":[],
+          "out":isout(g("السطوك")) if isout(g("السطوك")) is not None else isout(g("الحالة")),"url":g("الرابط"),"imgs":[],"selected_images":[],"gif":""}
+    V=[v for v in (d.get("variants") or d.get("my_variants") or []) if isinstance(v,dict)]   # export Shipeh : my_variants = mes SKU (un par couleur / taille)
+    mine=se_skus(*[v.get("sku") for v in V],d.get("my_sku")) or (se_skus(d.get("id")) if src=="mine" else [])
+    skus=mine+[first(d,"sku","code","reference","ref","catalog_sku")]+list(d.get("all_skus") or [])+[v.get("sku") for v in V]
     skus=list(dict.fromkeys(x for x in map(sku_ok,skus) if x))
     name=text(first(d,"name_ar","title_ar","arabic_name","name","title","product_name"))
     latin=text(first(d,"name_fr","title_fr","name_en","title_en"))
@@ -156,9 +202,12 @@ def entry(src,d):
     off=offer1(d.get("offers")) or offer1([o for v in V for o in v.get("offers") or []]) or num(d.get("offer_price"))
     pid=first(d,"product_id","id");pid="" if pid is None else str(pid).strip()
     imgs=[x for x in(d.get("images") or []) if isinstance(x,str)]
-    return {"src":src,"skus":skus,"mine":next((s for s in skus if src=="mine" and re.fullmatch(r"SE\d+",s)),""),"id":pid,"name":name,"latin":latin,
-      "desc":text(first(d,"description_ar","description","desc","body_html","details","content","long_description","short_description")),
-      "cat":text(c),"cost":cost,"offer":off,"variants":V,"out":st,"url":text(first(d,"href","url","link")),"imgs":imgs}
+    return {"src":src,"skus":skus,"mine":mine[0] if mine else next((s for s in skus if src=="mine" and re.fullmatch(r"SE\d+",s)),""),"id":pid,"name":name,"latin":latin,
+      "desc":text(first(d,"description_ar","desc_raw","description","desc","body_html","details","content","long_description","short_description")),
+      "features":[{"t":text(first(f,"t","title","name")),"d":text(first(f,"d","description","text")),"img":text(first(f,"img","image","image_path"))} for f in (d.get("features_ar") or d.get("features") or []) if isinstance(f,dict)],
+      "usage":text(first(d,"usage_ar","usage","how_to_use","instructions_ar")),
+      "cat":text(c),"cost":cost,"offer":off,"variants":V,"out":st,"url":text(first(d,"href","url","link")),"imgs":imgs,
+      "selected_images":[x for x in (d.get("selected_images") or []) if isinstance(x,str)],"gif":text(d.get("gif"))}
 
 # ───────── envoi des fichiers (flux brut) ─────────
 def state():
@@ -217,12 +266,18 @@ def ingest(path,name):
                 if parts[-1]=="catalog.json" and m.file_size<80_000_000:
                     try:info["products"]+=add_json(S,json.loads(z.read(m).decode("utf-8-sig")),"catalog.json")
                     except (ValueError,UnicodeError):raise StoreError(f"{name}: catalog.json تالف.")
-                elif len(parts)>=3 and parts[-3]=="images" and parts[-1].lower().endswith(IMG_EXT) and m.file_size<40_000_000:
-                    # le nom du membre n'est jamais utilisé comme chemin (zip-slip)
+                elif len(parts)>=3 and parts[-3] in ("images","media") and parts[-1].lower().endswith(IMG_EXT) and m.file_size<40_000_000:
+                    # Accepte les deux structures : images/<SKU>/... et media/<SKU>/...
+                    # Le chemin ZIP n'est jamais utilisé directement (protection zip-slip).
                     d=SES()/"img"/safe(parts[-2]);d.mkdir(parents=True,exist_ok=True)
                     with z.open(m) as a,open(d/safe(parts[-1]),"wb") as b:shutil.copyfileobj(a,b,1<<20)
                     info["images"]+=1
-        if not info["products"] and not info["images"]:raise StoreError(f"{name}: ما فيه لا catalog.json لا images/.")
+                elif len(parts)>=2 and parts[-2]=="gifs" and parts[-1].lower().endswith(".gif") and m.file_size<40_000_000:
+                    # On conserve le GIF animé à part, sans conversion en JPEG.
+                    d=SES()/"gif";d.mkdir(parents=True,exist_ok=True)
+                    with z.open(m) as a,open(d/safe(parts[-1]),"wb") as b:shutil.copyfileobj(a,b,1<<20)
+                    info["gifs"]=info.get("gifs",0)+1
+        if not info["products"] and not info["images"] and not info.get("gifs"):raise StoreError(f"{name}: ما فيه لا catalog.json لا images/ ولا media/.")
     if name not in S["files"]:S["files"].append(name)
     write(SES()/"state.json",S);return info
 
@@ -260,13 +315,15 @@ def merge(S):
         se=next((e["mine"] for e in g if e["mine"]),None) or next((s for s in skus if re.fullmatch(r"SE\d+",s)),None)
         sku=se or (skus[0] if skus else ("SHP"+ids[0] if ids else "X"+hashlib.sha1(str(by("name")).encode()).hexdigest()[:6].upper()))
         imgs=[]
-        dirs=[safe(i) for i in ids]+[safe(Path(x).parent.name) for e in g for x in e["imgs"] if "images/" in x]
+        dirs=[safe(i) for i in ids]+[safe(Path(x).parent.name) for e in g for x in e["imgs"] if Path(x).parts and Path(x).parts[0] in ("images","media")]
         for d in dict.fromkeys(dirs):
             p=SES()/"img"/d
             if p.is_dir():imgs+=sorted(p.iterdir(),key=lambda f:(len(f.stem),f.name))
         out.append({"sku":sku,"skus":list(dict.fromkeys([sku]+skus)),"ids":ids,"name":by("name") or sku,"latin":by("latin") or "",
-          "desc":by("desc") or "","cat":by("cat") or "","cost":by("cost",pref),"offer":by("offer",pref),"variants":by("variants",pref) or [],
-          "out":by("out",("mine","report","catalog")),"fresh":any(e["src"]!="catalog" for e in g),"urls":list(dict.fromkeys(e["url"] for e in g if e["url"])),"imgs":imgs})
+          "desc":by("desc") or "","features":by("features") or [],"usage":by("usage") or "",
+          "cat":by("cat") or "","cost":by("cost",pref),"offer":by("offer",pref),"variants":by("variants",pref) or [],
+          "out":by("out",("mine","report","catalog")),"fresh":any(e["src"]!="catalog" for e in g),"urls":list(dict.fromkeys(e["url"] for e in g if e["url"])),"imgs":imgs,
+          "selected_images":by("selected_images") or [],"gif":by("gif") or ""})
     return out
 
 def find_existing(r,P,D,V):
@@ -357,9 +414,61 @@ def pick_images(files,slug):
             out.append(save_jpg(slug,raw))
     return list(dict.fromkeys(out))
 
+def save_jpg_to(slug,raw,dest):
+    rel=f"{dest}{slug}-{hashlib.sha1(raw).hexdigest()[:10]}.jpg"
+    (R/rel).parent.mkdir(parents=True,exist_ok=True)
+    if not (R/rel).exists():(R/rel).write_bytes(raw)
+    A.make_der(rel);return rel
+
 def save_jpg(slug,raw):
-    rel=f"{DRAFT}{slug}-{hashlib.sha1(raw).hexdigest()[:10]}.jpg"
-    (R/rel).write_bytes(raw);A.make_der(rel);return rel
+    return save_jpg_to(slug,raw,DRAFT)
+
+def save_gif(slug,source,dest=DRAFT):
+    """Copie un GIF animé validé sans le convertir."""
+    if not source or not source.is_file():return ""
+    raw=source.read_bytes()
+    if not raw.startswith((b"GIF87a",b"GIF89a")):return ""
+    rel=f"{dest}{slug}.gif"
+    target=R/rel;target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_bytes(raw)
+    return rel
+
+def pick_images_curated(files,slug,selected,dest=DRAFT):
+    """Utilise uniquement les images explicitement choisies pour ce produit, dans l'ordre validé."""
+    byname={}
+    for f in files:
+        byname.setdefault(f.name,f)
+    out=[];mapping={}
+    seen={}
+    for source in selected or []:
+        f=byname.get(Path(str(source)).name)
+        if not f:continue
+        try:
+            if has_pillow():
+                c=analyse_img(f)
+                if not c:continue
+                im=c["im"];im.thumbnail((1200,1200))
+                b=io.BytesIO();im.save(b,"JPEG",quality=88,optimize=True,progressive=True);raw=b.getvalue()
+            else:
+                if not big_enough(*dims(f)):continue
+                raw=f.read_bytes()
+                if raw[:2]!=b"\\xff\\xd8":
+                    if not shutil.which("sips"):continue
+                    tmp=R/DRAFT/("tmp-"+hashlib.sha1(raw).hexdigest()[:10]+".jpg")
+                    tmp.parent.mkdir(parents=True,exist_ok=True)
+                    subprocess.run(["sips","-Z","1200","-s","format","jpeg",str(f),"--out",str(tmp)],capture_output=True,timeout=60)
+                    if not tmp.exists():continue
+                    raw=tmp.read_bytes();tmp.unlink()
+            h=hashlib.sha1(raw).hexdigest()
+            if h in seen:
+                rel=seen[h]
+            else:
+                rel=save_jpg_to(slug,raw,dest);out.append(rel);seen[h]=rel
+            mapping[str(source)]=rel;mapping[Path(str(source)).name]=rel
+        except Exception:
+            continue
+        if len(out)>=10:break
+    return out,mapping
 
 # ───────── règles produit ─────────
 def x9(v):
@@ -392,16 +501,38 @@ def private_of(r,auto_fr,batch):
 
 def build(r,slug,mult):
     fr,_=fr_name(r);price=price_of(r)
-    body,S=sentences(r["desc"]);imgs=pick_images(r["imgs"],slug)
-    car,rest=imgs[:6],imgs[6:]
+    body,S=sentences(r["desc"])
+    curated=bool(r.get("selected_images"))
+    if curated:imgs,image_map=pick_images_curated(r["imgs"],slug,r["selected_images"],DRAFT)
+    else:imgs=pick_images(r["imgs"],slug);image_map={}
     feats=[]
-    for i,s in enumerate(S[:5]):
-        f={"t":" ".join(s.split()[:5]),"d":s}
-        if rest:f["img"]=rest.pop(0)
-        feats.append(f)
+    source_feats=r.get("features") or []
+    if source_feats:
+        for i,x in enumerate(source_feats[:8]):
+            f={"t":(x.get("t") or "ميزة المنتج")[:80],"d":(x.get("d") or "")[:700]}
+            source_img=x.get("img")
+            if source_img and image_map:
+                selected=image_map.get(source_img) or image_map.get(Path(source_img).name)
+                if selected:f["img"]=selected
+            elif not curated and imgs[6+i:7+i]:
+                f["img"]=imgs[6+i]
+            # Keep image-backed features even when the source has no description.
+            if f["t"] or f.get("img") or f["d"]:
+                feats.append(f)
+    else:
+        for i,s in enumerate(S[:5]):
+            f={"t":" ".join(s.split()[:5]),"d":s}
+            if not curated and imgs[6+i:7+i]:f["img"]=imgs[6+i]
+            feats.append(f)
     p={"slug":slug,"sku":r["sku"],"name_fr":fr,"name_ar":r["name"][:140],"price":price,"old_price":clean_old(price*mult) if price else 0,
-       "images":car+rest,"features":feats,"desc":body or r["name"],"category":cat_for(r["cat"]),"tpl":3,"updated":dt.date.today().isoformat()}
+       "images":imgs,"features":feats,"desc":body or r["name"],"usage":(r.get("usage") or "")[:3000],"category":cat_for(r["cat"]),"tpl":3,"updated":dt.date.today().isoformat()}
+    if r.get("gif"):
+        gif_source=SES()/"gif"/safe(Path(r["gif"]).name)
+        gif_path=save_gif(slug,gif_source,DRAFT)
+        if gif_path:p["gif"]=gif_path
     if r["out"]:p["out"]=True
+    o,L=variants_of(r["variants"])
+    if o:p["options"],p["variants"]=o,L
     return p
 
 def analyze():
@@ -427,7 +558,7 @@ def start(mode,mult):
         if JOB["running"]:raise StoreError("الاستيراد خدام دابا.")
         mult=float(mult or 2.5)
         if not 1.05<=mult<=20:raise StoreError("المضاعف خاصو يكون بين 1.05 و 20.")
-        mode="update" if mode=="update" else "skip"
+        mode="content" if mode=="content" else ("update" if mode=="update" else "skip")
         ensure_ignore();products();drafts();priv();cats()   # refuse un magasin abîmé
         M=merge(state())
         if not M:raise StoreError("ما كاين حتى ملف مرفوع.")
@@ -468,11 +599,62 @@ def run_import(M,mode,mult):
                 old=V.get(slug) or {};nv=private_of(r,old.get("auto_fr"),old.get("batch"))
                 for k in("cost","offer","variants","stock_out"):   # le catalogue seul n'écrase pas les chiffres du scanner
                     if nv[k] in(None,[]) or (not r["fresh"] and old.get(k) not in(None,[])):nv[k]=old.get(k,nv[k])
-                def fill(k,v):   # ne complète que ce qui manquait : jamais un texte ou un prix déjà là
+                def fill(k,v):   # complète les champs absents sans écraser les textes déjà renseignés
                     if v and p.get(k)!=v:before["was"][k]=p.get(k);p[k]=v
+                if mode=="content":
+                    body,_=sentences(r["desc"])
+                    if body and (not p.get("desc") or p.get("desc")==p.get("name_ar")):fill("desc",body)
+                    if r.get("usage") and not p.get("usage"):fill("usage",r["usage"])
+                    if r.get("gif"):
+                        gif_source=SES()/"gif"/safe(Path(r["gif"]).name)
+                        target=PROD if any(q["slug"]==slug for q in P) else DRAFT
+                        new_gif=save_gif(slug,gif_source,target)
+                        if new_gif and p.get("gif")!=new_gif:
+                            before["was"]["gif"]=p.get("gif")
+                            p["gif"]=new_gif
+                    # Images validées par produit : galerie ordonnée + image précise pour chaque caractéristique.
+                    if r.get("selected_images"):
+                        target=PROD if any(q["slug"]==slug for q in P) else DRAFT
+                        new_images,image_map=pick_images_curated(r["imgs"],slug,r["selected_images"],target)
+                        if new_images and new_images!=p.get("images",[]):
+                            before["was"]["images"]=p.get("images")
+                            before["added"]=new_images
+                            p["images"]=new_images
+                        current_features=[dict(x) for x in (p.get("features") or [])]
+                        if not current_features and r.get("features"):
+                            current_features=[{"t":(x.get("t") or "ميزة المنتج")[:80],"d":(x.get("d") or "")[:700]} for x in r["features"][:8] if x.get("t") or x.get("img") or x.get("d")]
+                        for i,x in enumerate(r.get("features") or []):
+                            if i>=len(current_features):break
+                            if x.get("t"):
+                                current_features[i]["t"]=(x.get("t") or "ميزة المنتج")[:80]
+                            if x.get("d"):
+                                current_features[i]["d"]=(x.get("d") or "")[:700]
+                            source_img=x.get("img")
+                            selected=image_map.get(source_img) or image_map.get(Path(source_img).name) if source_img else None
+                            if selected and current_features[i].get("img")!=selected:
+                                current_features[i]["img"]=selected
+                        if current_features and current_features!=p.get("features",[]):
+                            before["was"]["features"]=p.get("features")
+                            p["features"]=current_features
+                    elif not p.get("features") and r.get("features"):
+                        before["was"]["features"]=p.get("features")
+                        p["features"]=[{"t":(x.get("t") or "ميزة المنتج")[:80],"d":(x.get("d") or "")[:700]} for x in r["features"][:8] if x.get("t") or x.get("img") or x.get("d")]
+                    # Complète aussi le nom français s'il manque ou s'il avait été généré automatiquement.
+                    if r.get("latin") and (not p.get("name_fr") or old.get("auto_fr")):
+                        before["was"]["name_fr"]=p.get("name_fr")
+                        p["name_fr"]=r["latin"][:90]
+                        nv["auto_fr"]=False
+                        V[slug]=nv
+                    changed|=any(q["slug"]==slug for q in P) and bool(before["was"])
+                    B["updated"].append(before)
+                    continue
                 se=lambda x:bool(re.fullmatch(r"SE\d+",str(x or "")))
                 if se(r["sku"]) and not se(p.get("sku")):fill("sku",r["sku"])
                 if se(old.get("sku")) and not se(nv["sku"]):nv["sku"]=old["sku"]
+                if not p.get("options") and not p.get("variants"):
+                    o,L=variants_of(r["variants"])
+                    if o:
+                        before["was"]["options"]=None;before["was"]["variants"]=None;p["options"],p["variants"]=o,L;changed|=any(q["slug"]==slug for q in P)
                 if not p.get("price") and price_of(r):fill("price",price_of(r));fill("old_price",clean_old(price_of(r)*mult))
                 if p.get("category")=="divers" and r["cat"] and cat_for(r["cat"])!="divers":
                     k=cat_for(r["cat"])
@@ -504,6 +686,7 @@ def names_of(p):
     out=[]
     for i in base:
         stem=re.sub(r"\.\w+$","",i);out+=[i,A.der(i,800),A.der(i,120),stem+".mp4"]
+    if p.get("gif"):out.append(p["gif"])
     for d in(PROD,DRAFT):out+=[f"{d}{p['slug']}-video.mp4",f"{d}{p['slug']}-video.jpg"]
     return [x for x in dict.fromkeys(out) if x and x.startswith(PROD)]
 def files_of(p):return [x for x in names_of(p) if (R/x).is_file()]
@@ -520,6 +703,7 @@ def move(p,to,others):
     p["images"]=[fix(i) for i in p.get("images",[])]
     for f in p.get("features",[]):
         if f.get("img"):f["img"]=fix(f["img"])
+    if p.get("gif"):p["gif"]=fix(p["gif"])
 
 def clean_drafts():
     if JOB["running"]:return
@@ -544,18 +728,26 @@ def undo(bid):
         backup("undo");n=len(P);made=set(B["created"])
         P,D=remove(made,P,D)
         for s in made:V.pop(s,None)
-        changed=len(P)!=n
+        changed=len(P)!=n;orphan_gifs=[]
         for u in B["updated"]:
             p=next((p for p in P+D if p["slug"]==u["slug"]),None)
             if u["priv"] is None:V.pop(u["slug"],None)
             else:V[u["slug"]]=u["priv"]
             if not p:continue
-            for k,v in u.get("was",{}).items():p[k]=v;changed|=p in P
+            current_gif=p.get("gif")
+            for k,v in u.get("was",{}).items():
+                if v is None:p.pop(k,None)
+                else:p[k]=v
+                changed|=p in P
+            if current_gif and current_gif!=p.get("gif"):orphan_gifs.append(current_gif)
             if bool(p.get("out"))!=u["out"]:
                 if u["out"]:p["out"]=True
                 else:p.pop("out",None)
                 changed|=p in P
             if u["added"]:p["images"]=[i for i in p["images"] if Path(i).name not in {Path(a).name for a in u["added"]}]
+        used_files={x for p in P+D for x in names_of(p)}
+        for rel in orphan_gifs:
+            if rel not in used_files and (R/rel).is_file():(R/rel).unlink()
         used={p.get("category") for p in P+D}
         C=[c for c in cats() if c["key"] not in B["cats"] or c["key"] in used]
         B["undone"]=True

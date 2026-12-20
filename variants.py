@@ -116,7 +116,7 @@ def gname(name):
     if is_size(name):return "Taille","المقاس"
     return (None,name) if _AR.search(name) else (name,None)
 
-def block(p,prefix,cls,required=False):
+def block(p,prefix,cls,required=False,err=False):
     """boutons de choix ; dans le formulaire (required) le navigateur refuse l'envoi tant que rien n'est choisi.
     Couleurs : pastilles rondes avec leur nom en français · autres options (taille…) : cases. Une option qui n'a qu'une seule valeur n'est pas affichée."""
     e=html.escape;req=" required" if required else "";S=shown(p)
@@ -135,7 +135,7 @@ def block(p,prefix,cls,required=False):
             else:
                 out+=f'<label class="vo"><input type="radio" name="{prefix}{i}" value="{e(v)}"{req}><span><em dir="auto">{e(v)}</em></span></label>'
         out+="</div>"
-        if required:
+        if required or err:
             if is_color(g["name"]):f_,a_="Veuillez choisir une couleur","المرجو اختيار اللون"
             elif is_size(g["name"]):f_,a_="Veuillez choisir une taille","المرجو اختيار المقاس"
             else:f_,a_=("Veuillez choisir : "+fn if fn else "Veuillez choisir"),f"المرجو اختيار: {an or g['name']}"
@@ -148,6 +148,6 @@ def data(p,url):
     imgs=p.get("images") or [];S=shown(p);G=p["options"]
     show=lambda gi,v:S[gi].get(v,v)
     return json.dumps({"n":[g["name"] for g in G],
-        "l":[dict(c=[show(gi,x) for gi,x in enumerate(v["c"])],s=v.get("sku",""),**({"o":1} if v.get("out") else {})) for v in p["variants"]],
+        "l":[dict(c=[show(gi,x) for gi,x in enumerate(v["c"])],r=list(v["c"]),s=v.get("sku",""),**({"o":1} if v.get("out") else {})) for v in p["variants"]],
         "i":[{show(gi,x["v"]):[x["img"],url(imgs[x["img"]])] for x in g["values"] if isinstance(x.get("img"),int) and 0<=x["img"]<len(imgs)} for gi,g in enumerate(G)]},
         ensure_ascii=False,separators=(",",":"))

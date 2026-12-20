@@ -6,13 +6,13 @@
   "price": 329,
   "old_price": 649,
   "images": [
-   "assets/products/machine-a-laver-pliable-12-l-7678b225ef.jpg",
-   "assets/products/machine-a-laver-pliable-12-l-0fa76d8e31.jpg",
    "assets/products/machine-a-laver-pliable-12-l-53d11c6103.jpg",
+   "assets/products/machine-a-laver-pliable-12-l-0fa76d8e31.jpg",
+   "assets/products/machine-a-laver-pliable-12-l-7678b225ef.jpg",
    "assets/products/machine-a-laver-pliable-12-l-8cfa01be59.jpg",
+   "assets/products/machine-a-laver-pliable-12-l-24314642f0.jpg",
    "assets/products/machine-a-laver-pliable-12-l-1277f5e966.jpg",
-   "assets/products/machine-a-laver-pliable-12-l-b80d825849.jpg",
-   "assets/products/machine-a-laver-pliable-12-l-24314642f0.jpg"
+   "assets/products/machine-a-laver-pliable-12-l-b80d825849.jpg"
   ],
   "features": [
    {
@@ -47,11 +47,181 @@
    }
   ],
   "desc": "ماكينة الصابون محمولة صغيرة بسعة 12 لتر، قابلة للطي، مثالية لغسل الجوارب والملابس الداخلية وملابس الأطفال والسباحة. مؤقت 10 دقائق ومحرك هادئ، وتتخزن بسهولة تحت السرير. الدفع عند الاستلام.",
+  "usage": "",
   "sku": "SE3771",
   "category": "gadgets",
-  "tpl": 3,
-  "updated": "2026-12-13",
+  "tpl": 4,
+  "updated": "2026-12-20",
   "tpl_t": 5,
   "tpl_d": 4
+ },
+ {
+  "slug": "pince-de-prehension-pliable-360-a-longue-portee",
+  "name_fr": "Pince de préhension pliable 360° à longue portée",
+  "name_ar": "أداة التقاط قابلة للطي، تدور بزاوية 360 درجة",
+  "price": 199,
+  "old_price": 249,
+  "images": [
+   "assets/products/pince-de-prehension-pliable-360-a-longue-portee-a723aa0b24.jpg",
+   "assets/products/pince-de-prehension-pliable-360-a-longue-portee-63aa43eaf9.jpg",
+   "assets/products/pince-de-prehension-pliable-360-a-longue-portee-51d0e55c79.jpg",
+   "assets/products/pince-de-prehension-pliable-360-a-longue-portee-4acda2b912.jpg"
+  ],
+  "features": [
+   {
+    "t": "التقاط دون انحناء",
+    "d": "تلتقط ما سقط على الأرض دون أن تنحني، لتنجز أعمالك اليومية بسهولة وراحة.",
+    "img": "assets/products/pince-de-prehension-pliable-360-a-longue-portee-7af7070986.jpg"
+   },
+   {
+    "t": "استقلالية أكبر في الحياة اليومية",
+    "d": "مناسبة لكبار السن ومحدودي الحركة: تناول ما تحتاجه وأنت جالس دون طلب المساعدة في كل مرة.",
+    "img": "assets/products/pince-de-prehension-pliable-360-a-longue-portee-5f960f260c.jpg"
+   },
+   {
+    "t": "قابلة للطي وسهلة الحمل",
+    "d": "تنطوي من 81 سم إلى 41 سم فقط، فتدخل في حقيبة أو درج وتُخزَّن بسهولة بعد الاستخدام.",
+    "img": "assets/products/pince-de-prehension-pliable-360-a-longue-portee-8174b09597.jpg"
+   },
+   {
+    "t": "وصول أسهل إلى الرفوف",
+    "d": "خفيفة ومريحة في اليد، تمكّنك من الوصول إلى الأغراض على الرفوف العالية دون كرسي أو سلّم.",
+    "img": "assets/products/pince-de-prehension-pliable-360-a-longue-portee-ecb64ac833.jpg"
+   },
+   {
+    "t": "تصل إلى الأماكن الصعبة",
+    "d": "رأس دوّار 360 درجة وفكّ باتساع 10 سم، يلتقط المفاتيح وغيرها من تحت الأريكة وخلف الأثاث.",
+    "img": "assets/products/pince-de-prehension-pliable-360-a-longue-portee-f2ba20d542.jpg"
+   },
+   {
+    "t": "تنبيهات الاستخدام",
+    "d": "لا تتجاوز حمولة 1.5 كجم\nلا تُستخدم كعصا للمشي أو لدعم الجسم\nتجنب الأشياء الساخنة والحادة والقابلة للكسر\nتأكد من ثبات الغرض قبل رفعه\nتُحفظ بعيدًا عن الأطفال"
+   }
+  ],
+  "desc": "عصا التقاط قابلة للطي بطول 81 سم، تصل إلى الأغراض على الأرض وتحت الأثاث وعلى الرفوف دون انحناء. رأسها دوّار 360 درجة وتحمل حتى 1.5 كجم، وتنطوي إلى 41 سم فقط. من ألمنيوم خفيف وبلاستيك ABS، ومناسبة لكبار السن ومحدودي الحركة.",
+  "usage": "افتح العصا بالكامل ووجّه الفك نحو الغرض\nاضغط على الزناد الأزرق ليُغلق الفك على الغرض\nتأكد من ثبات الغرض (حتى 1.5 كجم) ثم ارفعه ببطء\nأرخِ الزناد لتحرير الغرض، ثم اطوِ العصا واحفظها بعيداً عن الأطفال",
+  "sku": "SE5349",
+  "category": "gadgets",
+  "tpl": 4,
+  "updated": "2026-12-20",
+  "tpl_t": 5,
+  "tpl_d": 4,
+  "offers": {
+   "on": true,
+   "top_ar": "",
+   "top_fr": "",
+   "tap_ar": "",
+   "tap_fr": "",
+   "head_ar": "",
+   "head_fr": "",
+   "tiers": [
+    {
+     "q": 1,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": ""
+    },
+    {
+     "q": 2,
+     "price": 299,
+     "ar": "",
+     "fr": "",
+     "n_ar": "وحدة لماماك ووحدة لباباك",
+     "n_fr": "Une pour vous, une pour quelqu’un de cher",
+     "b_ar": "الأكثر طلباً",
+     "b_fr": "Le plus choisi"
+    },
+    {
+     "q": 3,
+     "price": 450,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    },
+    {
+     "q": 4,
+     "price": 559,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": ""
+    },
+    {
+     "q": 5,
+     "price": 700,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    },
+    {
+     "q": 6,
+     "price": 840,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    },
+    {
+     "q": 7,
+     "price": 980,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    },
+    {
+     "q": 8,
+     "price": 1120,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    },
+    {
+     "q": 9,
+     "price": 1260,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    },
+    {
+     "q": 10,
+     "price": 1400,
+     "ar": "",
+     "fr": "",
+     "n_ar": "",
+     "n_fr": "",
+     "b_ar": "",
+     "b_fr": "",
+     "hide": true
+    }
+   ]
+  }
  }
 ]

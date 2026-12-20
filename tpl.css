@@ -403,3 +403,36 @@ body.tpl-6{background:#fff3c9}
 
 /* anneau pulsant du bouton : propre au design d'origine */
 .tpl .pprice .btn{animation:none}
+
+/* ───── Panier : boutons du haut et ajout au panier dans chaque modèle ───── */
+.tpl-1 .top{--ring:#fff}.tpl-4 .top{--ring:#fff}.tpl-5 .top{--ring:#fff}.tpl-2 .top{--ring:#0c0e12}.tpl-6 .top{--ring:#ffd23f}
+.tpl-4 .hb,.tpl-4 .cart-add,.tpl-4 .stk-cart{border-radius:0}
+.tpl-6 .hb{border-radius:12px}.tpl-6 .cart-add{border-radius:16px;border-width:var(--bw,3px)}
+.tpl-6 .stk-cart{border-radius:14px;border-width:var(--bw,3px)}
+
+/* ── bandeau promo de l'en-tête : couleurs par modèle ── */
+.tpl-1 .tick{--tk-bg:#1f3a34;--tk-fg:#fff}
+.tpl-2 .tick{--tk-bg:#e6c06a;--tk-fg:#0c0e12}
+.tpl-4 .tick{--tk-bg:#111;--tk-fg:#fff}
+.tpl-5 .tick{--tk-bg:#3d2c73;--tk-fg:#fff}
+.tpl-6 .tick{--tk-bg:#16110e;--tk-fg:#ffd23f}
+
+/* ───── Panier v2 : boutons « تمت الإضافة » / corbeille / barre fixe dans chaque modèle ───── */
+.tpl-4 .cd-ok,.tpl-4 .cd-rm,.tpl-4 .stk-add,.tpl-4 .stk-ok,.tpl-4 .fc-link{border-radius:0}
+.tpl-6 .cd-ok,.tpl-6 .cd-rm,.tpl-6 .stk-add,.tpl-6 .stk-ok{border-radius:16px}
+.tpl-6 .cd-ok,.tpl-6 .cd-rm{border:var(--bw,3px) solid #16110e}
+.tpl-6 .stk-add{border-width:var(--bw,3px)}
+.tpl-4 .stk-th img{border-radius:0}
+.tpl-2 .stk{--stk-ac:#e6c06a;--stk-acx:#14110a;--stk-ring:#161a21}
+.tpl-4 .stk{--stk-ac:#111;--stk-acx:#fff;--stk-ring:#fff}
+.tpl-5 .stk{--stk-ac:#ff6fa0;--stk-acx:#fff;--stk-ring:#fff}
+.tpl-6 .stk{--stk-ac:#ff5a36;--stk-acx:#fff;--stk-ring:#ffd23f}
+
+/* Mode d'emploi : même esprit que les cartes de chaque design */
+.tpl-2 .puse-l li{background:#171b22;box-shadow:inset 0 0 0 1px rgba(230,192,106,.25)}
+.tpl-4 .puse-l li{background:transparent;box-shadow:none;border-radius:0;border-top:1px solid #111;padding-inline:0}
+.tpl-4 .puse-n{border-radius:0;background:#111;color:#fff}
+.tpl-5 .puse-l li{border-radius:28px;box-shadow:0 20px 36px -26px rgba(61,44,115,.6)}
+.tpl-5 .puse-n{background:linear-gradient(135deg,#9b7bff,#ff6fa0);color:#fff}
+.tpl-6 .puse-l li{border:var(--bw) solid #16110e;border-radius:18px;box-shadow:var(--sh)}
+.tpl-6 .puse-n{border:2px solid #16110e;color:#fff}

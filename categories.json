@@ -30,5 +30,19 @@
   "emoji": "🧘",
   "icon": "M5 19C4 9 11 4 20 4c0 10-6 16-15 15zM5 19l8-8",
   "always": true
+ },
+ {
+  "key": "sport",
+  "fr": "Sport & Fitness",
+  "ar": "الرياضة واللياقة",
+  "emoji": "🏋️",
+  "icon": "M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11",
+  "always": true
+ },
+ {
+  "key": "bricolage",
+  "fr": "Bricolage & Outils",
+  "ar": "أدوات وإصلاح",
+  "emoji": "🛠️"
  }
 ]
