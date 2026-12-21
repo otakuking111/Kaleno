@@ -106,6 +106,7 @@
   "updated": "2026-12-21",
   "tpl_t": 5,
   "tpl_d": 4,
+  "nocart": true,
   "offers": {
    "on": true,
    "top_ar": "",

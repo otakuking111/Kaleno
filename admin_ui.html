@@ -269,7 +269,7 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
 .blk input,.blk select{width:auto;padding:6px 10px;font-size:13px;border-radius:99px;color:var(--ink)}.blk input{width:76px}.blk[hidden]{display:none}
 .pl{display:grid;gap:8px}
 .pr-row{display:grid;grid-template-columns:auto 72px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:10px 14px;box-shadow:var(--sh)}
-.pr-row>input,.ckl input,#e_out{width:20px;height:20px;padding:0;accent-color:var(--coral)}
+.pr-row>input,.ckl input,#e_out,#e_nocart{width:20px;height:20px;padding:0;accent-color:var(--coral)}
 .pr-row img,.pr-row .noim{width:72px;height:72px;border-radius:14px;object-fit:cover;background:#eef3f4;display:grid;place-items:center}
 .pr-row h3{font-size:15px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-row .meta{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.badge.w{background:#fff1e9;color:#a23f12}.badge.r{background:#ffe9e6;color:#b4261b}
@@ -615,6 +615,7 @@ pre{background:var(--deep2);color:#b9f0e0;border-radius:16px;padding:14px;white-
       <div class="g2"><label class="fld"><span>التكلفة (خاصة، ما كتنشرش)</span><input id="co" type="number" inputmode="numeric" dir="ltr"></label>
       <div class="fld"><span>الربح = الثمن − التكلفة − 51</span><b id="mg">—</b></div></div>
       <label class="fld ckl"><input type="checkbox" id="e_out"> نافد من المخزون</label>
+      <label class="fld ckl"><input type="checkbox" id="e_nocart"> بدون نظام السلة (طلب مباشر فقط في صفحة هذا المنتج)</label>
       <div class="tip" id="evar" hidden></div>
       <label class="fld"><span>رمز المنتج (SKU)</span><input id="sk" dir="ltr" maxlength="40" placeholder="SE3771"></label>
       <div class="fld"><span>التصنيف</span><div class="chips" id="ct"></div></div>
@@ -998,7 +999,7 @@ const dirty=()=>{setDirty(true);pvq()};
 function openEdit(slug){
   const p=slug=="new"?null:all().find(x=>x.slug==slug);
   if(slug!="new"&&!p){toast("المنتج غير موجود","e");location.hash="#/products";return}
-  const pv_=(p&&S.priv[p.slug])||{},vn=pv_.variants||[];$("#co").value=pv_.cost||"";$("#e_out").checked=!!p?.out;
+  const pv_=(p&&S.priv[p.slug])||{},vn=pv_.variants||[];$("#co").value=pv_.cost||"";$("#e_out").checked=!!p?.out;$("#e_nocart").checked=!!p?.nocart;
   $("#evar").hidden=vn.length<2;$("#evar").textContent=vn.length<2?"":`فيه ${vn.length} أنواع (خاص): `+vn.map(v=>(v.raw_variant_text||v.sku||"")+(v.unit_price||v.price?` — ${v.unit_price||v.price} DH`:"")).join(" · ");
   E={draft:!!p&&isDraft(p),slug:p?p.slug:null,V:p?.video||"",tpl:p?.tpl||3,tpl_t:p?.tpl_t||p?.tpl||3,tpl_d:p?.tpl_d||p?.tpl||3,ct:p?.category||"gadgets",G:p?[...p.images]:[],F:p?p.features.map(f=>({t:f.t||"",d:f.d||"",img:f.img||"",vid:f.vid||""})):[{t:"",d:"",img:"",vid:""}]};
   E.O=(p?.options||[]).map(o=>({name:o.name,values:o.values.map(x=>({v:x.v,img:x.img!=null?p.images[x.img]||"":""}))}));
@@ -1014,6 +1015,7 @@ function disc(){const p=+$("#pr").value,o=+$("#op").value,d=$("#disc");const off
   const c=+$("#co").value;$("#mg").textContent=c&&p?`${p-c-51} DH`:"—";$("#mg").style.color=c&&p&&p-c-51<=0?"#b4261b":"";
   $("#owarn").textContent=o&&p>=o?"⚠ الثمن أكبر من أو يساوي السعر القديم: التخفيض ما غاديش يبان.":""}
 $("#e_out").addEventListener("change",()=>dirty());
+$("#e_nocart").addEventListener("change",()=>dirty());
 ["nf","na","pr","op","ds","us","co","sk"].forEach(i=>$("#"+i).addEventListener("input",()=>{disc();dirty()}));
 
 /* الشريط العلوي */
@@ -1187,7 +1189,7 @@ async function save(){
   if(vcombos().length>100)return toast("بزاف ديال التركيبات (الحد 100)","e");
   if(miss&&!await ask("كاين خيارات بلا SKU",`${miss} تركيبة ما عندهاش SKU، وطلبياتها غادي يدوزو بالـ SKU الرئيسي.`,"حفظ على أي حال"))return;
   const btn=$("#save");const hasV=E.V.startsWith("data:")||E.F.some(f=>(f.vid||"").startsWith("data:"));btn.disabled=true;btn.innerHTML='<span class="spin"></span>'+(hasV?"جارٍ تصغير الفيديو وحفظه… (قد يستغرق دقيقة)":"جارٍ الحفظ…");
-  const r=await api("save",{slug:E.slug,name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,sku:$("#sk").value.trim(),category:E.ct,tpl:E.tpl||3,tpl_t:E.tpl_t||3,tpl_d:E.tpl_d||3,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||"",vid:f.vid||""})),desc:$("#ds").value,usage:$("#us").value,video:E.V||"",out:$("#e_out").checked,cost:+$("#co").value||0,...vsend()});
+  const r=await api("save",{slug:E.slug,name_fr:$("#nf").value,name_ar:$("#na").value,price:+$("#pr").value,old_price:+$("#op").value||0,sku:$("#sk").value.trim(),category:E.ct,tpl:E.tpl||3,tpl_t:E.tpl_t||3,tpl_d:E.tpl_d||3,images:E.G,features:E.F.filter(f=>f.t.trim()||f.d.trim()).map(f=>({t:f.t,d:f.d,img:f.img||"",vid:f.vid||""})),desc:$("#ds").value,usage:$("#us").value,video:E.V||"",out:$("#e_out").checked,nocart:$("#e_nocart").checked,cost:+$("#co").value||0,...vsend()});
   btn.disabled=false;btn.innerHTML=ic("save")+"حفظ";
   if(!r.ok)return toast(r.err||"فشل الحفظ","e");
   setDirty(false);if(!r.draft)markPub(true);await ld();confetti();

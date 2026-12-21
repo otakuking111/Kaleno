@@ -113,7 +113,7 @@ BURGER='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h11
 LENS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
 CARTI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.4l2.1 10.3a1.6 1.6 0 0 0 1.6 1.2h8.1a1.6 1.6 0 0 0 1.5-1.1L20.4 8H6.1"/><circle cx="9.6" cy="19.6" r="1.35"/><circle cx="16.8" cy="19.6" r="1.35"/></svg>'
 HOMEI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.8 12 4l8 6.8V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2H9v5.2H5.500A1.500 1.500 0 0 1 4 19z"/></svg>'
-def header_html(c,u,kind=""):
+def header_html(c,u,kind="",nocart=False):
     """EN-TÊTE UNIQUE de toutes les pages produit / panier / merci : ☰ menu · logo centré · boutons d'action.
     (l'accueil a le même, écrit dans index.html) — seule la couleur change selon le modèle (hdr.css)
     kind="p"    page produit : panier + accueil (la loupe est remplacée par l'accueil, qui prend la place de la loupe à droite du panier)
@@ -122,7 +122,7 @@ def header_html(c,u,kind=""):
     lens=f'<a class="ic-btn s" href="{u}#search" aria-label="Rechercher / بحث">{LENS}</a>'
     cart=f'<a class="ic-btn cart" href="{u}panier/" aria-label="Panier / السلة" data-cart-link>{CARTI}<i class="cart-n" data-cart-n hidden></i></a>'
     home=f'<a class="ic-btn home" href="{u}" aria-label="Accueil / الرئيسية">{HOMEI}</a>'
-    if kind=="p":act=cart+home
+    if kind=="p":act=(home if nocart else cart+home)   # nocart : منتج بلا نظام سلة → لا أيقونة سلة في الهيدر
     elif kind=="cart":act=f'<button class="ic-btn s" type="button" id="cp-sb" aria-label="Chercher dans le panier / بحث في السلة" aria-expanded="false" aria-controls="cp-srch">{LENS}</button>'+home
     else:act=lens+cart
     return (f'<header class="kh" dir="ltr"><div class="kh-in">'
@@ -146,9 +146,9 @@ def menu_html(c,u):
             f'<a class="mp-wa" href="https://wa.me/{wad}" target="_blank" rel="noopener">{WA}<span><b dir="rtl">تواصل معنا عبر واتساب</b><small>Contactez-nous sur WhatsApp</small></span></a>'
             f'<a class="mp-ig" href="https://www.instagram.com/{ig}/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.300 6.700v.01"/></svg><span><b dir="rtl">تابعنا على صفحتنا في إنستغرام</b><small>Suivez-nous sur Instagram · <i data-ig style="font-style:normal">@{ig}</i></small></span></a>'
             f'</aside></div>')
-def top_html(c,u,kind=""):
+def top_html(c,u,kind="",nocart=False):
     """en-tête + bandeau promo « Soldes du Nouvel An sur tous les produits… » (sur toutes les pages) + volet du menu"""
-    return header_html(c,u,kind)+tick_html(c)+menu_html(c,u)
+    return header_html(c,u,kind,nocart)+tick_html(c)+menu_html(c,u)
 def der(rel,n):
     """chemin du dérivé d'une photo JPG : x.jpg -> x-800.jpg (téléphone) ou x-120.jpg (fond flou) ; None si ce n'est pas un JPG"""
     m=re.fullmatch(r"(.+)\.jpe?g",rel or "",re.I)
@@ -563,18 +563,19 @@ def offers_ui(p,preview=False,u=""):
     for t in T:
         q=t["q"];tot=offer_total(o,unit,q);raw=round(unit*q,2);sv=round(raw-tot,2)
         was=f'<s class="offb-w">{_dh(raw)} DH</s>' if q>1 and sv>0 else ""   # الثمن بلا عرض، مشطوب بجانب ثمن العرض
-        nt=t.get("n_ar") or (f'وفّر <bdi dir="ltr">{_dh(sv)} DH</bdi>' if q>1 and sv>0 else "")
-        nt=(e(t["n_ar"]) if t.get("n_ar") else nt)
+        svl=f'وفّر <bdi dir="ltr">{_dh(sv)} DH</bdi>' if q>1 and sv>0 else ""   # سطر التوفير يظهر دائماً تحت كل عرض فيه تخفيض
+        nt=e(t["n_ar"]) if t.get("n_ar") else ""   # ملاحظة الأدمن (مثل «وحدة لماماك ووحدة لباباك») تبقى فوق سطر التوفير
         tr.append(f'<button type="button" class="offb-r{" deal" if q>1 and sv>0 else ""}" role="radio" aria-checked="{"true" if q==pre else "false"}" data-off-go="{q}"><i class="offb-k" aria-hidden="true"></i><span class="offb-l">{e(t.get("ar") or offer_ar(q))}</span><i class="offb-d" aria-hidden="true"></i>{was}<b class="offb-p">{_dh(tot)} DH</b>'
-                  +(f'<span class="offb-n" dir="rtl">{nt}</span>' if nt else "")+'</button>')
+                  +(f'<span class="offb-n" dir="rtl">{nt}</span>' if nt else "")+(f'<span class="offb-n offb-sv" dir="rtl">{svl}</span>' if svl else "")+'</button>')
     tap_ar=o.get("tap_ar") or "اضغط على العرض الذي تريده";tap_fr=o.get("tap_fr") if o.get("tap_ar") else (o.get("tap_fr") or "Touchez l’offre de votre choix")
     tst=f'<p class="offb-s" aria-live="polite" data-a="{e(tap_ar)}" data-f="{e(tap_fr)}"><b dir="rtl">{e(tap_ar)}</b><small>{e(tap_fr)}</small></p>'
     # أزرار تظهر تحت «Votre choix» فقط بعد أن يختار الزائر عرضاً (app.js يضيف .picked على .offb-s) : « اطلبه الآن » + « أضفه إلى السلة » ؛ بعد الإضافة تتحول الأزرار (app.js : .cta-cine / .cart-row.in)
     g="ها" if ar_gender(p)=="f" else "ه"
     go=(f'<a class="btn offb-go" href="#order" data-fa="اضغط هنا لإتمام الطلب" data-ff="Finaliser ma commande"><span class="bl"><b dir="rtl">اطلب{g} الآن</b><small>Commander</small></span></a>')
     ad=cart_row(u,f'<span class="bl"><b dir="rtl">أضف{g} للسلة</b><small>Ajouter</small></span>'," cart-add-offb","تمت الإضافة","Ajouté")
-    acts=f'<div class="offb-a" data-offb-a><div class="offb-ai">{go}{ad}</div></div>'
-    teaser=(f'<div class="offb" role="radiogroup" aria-label="{e(top_ar)}"><p class="offb-h"><span class="offb-ht"><b dir="rtl"><i aria-hidden="true">{TAGI}</i>{e(top_ar)}</b>'+(f'<small>{e(top_fr)}</small>' if top_fr else "")+'</span></p>'+"".join(tr)+qx+tst+acts+'</div>') if len(T)>1 else ""
+    # فورم صغير تحت «تريد كمية أخرى؟» (يملأ الفورم السفلي ويرسله : app.js يربط [data-offb-f]) ؛ الأزرار القديمة (اطلب الآن / أضف للسلة) أُلغيت من هذه البطاقة
+    acts='''<div class="offb-f" data-offb-f><p class="offb-ask"><span dir="rtl" lang="ar">عمّر غير الاسم والهاتف والمدينة، وغادي نعيطو ليك نأكدو الطلب</span><span dir="ltr" lang="fr">Nom, téléphone et ville : on vous appelle pour confirmer.</span></p><label class="mf"><input data-mf="nom" autocomplete="name" placeholder=" " aria-label="Votre nom complet / الاسم الكامل"><span class="mf-fr" lang="fr">Votre nom complet</span><span class="mf-ar" lang="ar" dir="rtl">اكتب اسمك الكامل</span></label><label class="mf"><input data-mf="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " aria-label="Votre téléphone / رقم الهاتف"><span class="mf-fr" lang="fr">Votre téléphone</span><span class="mf-ar" lang="ar" dir="rtl">اكتب رقم هاتفك</span></label><label class="mf"><input data-mf="ville" autocomplete="address-level2" placeholder=" " aria-label="Votre ville / المدينة"><span class="mf-fr" lang="fr">Votre ville</span><span class="mf-ar" lang="ar" dir="rtl">اكتب مدينتك</span></label><button type="button" class="btn offb-fb" data-mf-go><span class="bl"><b dir="rtl">أرسل طلبك الآن</b><small>Envoyer ma commande</small></span></button><p class="offb-trust"><b dir="rtl">الدفع عند الاستلام · التوصيل مجاني</b><small>Paiement à la livraison · Livraison gratuite</small></p></div>'''
+    teaser=(f'<div class="offb" role="radiogroup" aria-label="{e(top_ar)}"><p class="offb-h"><span class="offb-ht"><b dir="rtl"><i aria-hidden="true">{TAGI}</i>{e(top_ar)}</b>'+(f'<small>{e(top_fr)}</small>' if top_fr else "")+'</span></p>'+tst+"".join(tr)+qx+acts+'</div>') if len(T)>1 else ""
     data=' data-offers="'+e(json.dumps({"on":True,"tiers":[{"q":t["q"],"price":t["price"]} for t in Tall if t["q"]>1]},separators=(",",":")))+'"'
     if pre!=1:data+=f' data-offer-pre="{pre}"'
     return teaser,picker,data
@@ -788,6 +789,7 @@ def page(p,c):
     vdata=f' data-var="{e(VR.data(p,small))}"' if hv else ""
     vsel='<small id="vsel" hidden></small>' if hv else ""
     can=not p.get("out")   # produit épuisé : ni « ajouter au panier » ni formulaire
+    nocart=bool(p.get("nocart")) and can   # « نظام السلة » désactivé pour CE produit (case dans l'éditeur du produit) : commande directe seulement, aucun bouton / barre / icône de panier
     gl=gifts_for(p) if can else []
     def gcard(g,cls):
         gi=cover(g["images"]);gp=g.get("price") or 0;ga=e(g.get("name_ar") or g["name_fr"])
@@ -824,13 +826,13 @@ def page(p,c):
         "offers":{"@type":"Offer","priceCurrency":"MAD","price":price,"availability":"https://schema.org/InStock","url":f'{S}/p/{p["slug"]}/',"shippingDetails":{"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":0,"currency":"MAD"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"MA"}}}},ensure_ascii=False)
     d155=e(desc[:155])
     OL,LBL=ord_lbl(p)
-    cartbtn=cart_row(u,LBL) if can else ""
+    cartbtn=cart_row(u,LBL) if can and not nocart else ""
     cartfm=(f'<div class="fm-alt"><div class="fm-or" aria-hidden="true"><span>أو · ou</span></div>{cart_row(u,LBL," cart-add-fm")}'
-            '<p class="fm-hint"><span dir="rtl">تريد أكثر من منتج؟ أضف هذا المنتج إلى السلة وتابع التسوق، ثم أكمل طلبك كله مرة واحدة.</span><span>Plusieurs produits ? Ajoutez au panier, puis commandez tout en une fois.</span></p></div>') if can else ""
+            '<p class="fm-hint"><span dir="rtl">تريد أكثر من منتج؟ أضف هذا المنتج إلى السلة وتابع التسوق، ثم أكمل طلبك كله مرة واحدة.</span><span>Plusieurs produits ? Ajoutez au panier, puis commandez tout en une fois.</span></p></div>') if can and not nocart else ""
     fmcart=(f'<div class="fm-cart" data-fm-cart hidden><div class="fc-h"><span class="fc-th" data-fc-th></span><span class="fc-t"><b dir="rtl" data-fc-t>طلبك يشمل كل منتجات سلتك</b><small data-fc-tf>Votre commande inclut tout votre panier</small></span></div>'
             f'<div class="fc-s"><span class="fc-n"><b dir="rtl" data-fc-n></b><small data-fc-nf></small></span><strong data-fc-tot></strong></div>'
-            f'<a class="fc-link" href="{u}panier/">{CART}<span class="bl"><b dir="rtl">سلة منتجاتي</b><small>Mon panier</small></span></a></div>') if can else ""
-    stkbar=stk_bar(u,price,oldp,OL) if can else f'<div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">{OL}</a></div>'
+            f'<a class="fc-link" href="{u}panier/">{CART}<span class="bl"><b dir="rtl">سلة منتجاتي</b><small>Mon panier</small></span></a></div>') if can and not nocart else ""
+    stkbar=stk_bar(u,price,oldp,OL) if can and not nocart else f'<div class="stk"><div class="stk-p"><b>{price} DH</b>{oldp}</div><a class="btn" href="#order">{OL}</a></div>'
     rel=(f'<section class="rel" id="rel" data-slug="{e(sl)}" data-cat="{e(cat)}" aria-label="Autres produits / منتجات أخرى" hidden>'
          '<div class="sec-h"><span dir="rtl">منتجات أخرى قد تعجبك</span></div><div class="grid" id="rel-grid"></div>'
          f'<a class="btn rel-all" href="{u}">Voir toute la boutique / تصفح كل المنتجات</a></section>')
@@ -844,7 +846,7 @@ def page(p,c):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="{u}style.css?v={V}">
 {tplcss}<link rel="stylesheet" href="{u}hdr.css?v={V}"><script type="application/ld+json">{ld}</script></head><body class="has-stk{tplcls}">{devjs}
-{top_html(c,u,"p")}
+{top_html(c,u,"p",nocart)}
 <main>
 <section class="pfold"><div class="pfold-in">{gallery}
 <div class="pinfo"><h1>{n}</h1><p class="ar" dir="rtl">{a}</p>{pktag}<div class="pprice"><div class="pp"><b>{price}<small>DH</small></b>{oldpp}</div><a class="btn" id="cta" href="#order">{OL}<i class="btn-go" aria-hidden="true">{ARROW%"M12 5v14M6 13l6 6 6-6"}</i></a>{cartbtn}</div>{vtop}{gtop}{oteaser}
@@ -1082,6 +1084,7 @@ def save(b):
     p={"slug":s,"name_fr":b["name_fr"].strip(),"name_ar":b["name_ar"].strip(),"price":b["price"],"old_price":b.get("old_price",0),"images":out,"features":feats,"desc":b.get("desc","").strip(),"usage":str(b.get("usage",(old or {}).get("usage",""))or"").strip()[:3000],"sku":str(b.get("sku","")).strip()[:40],"category":b.get("category") if b.get("category") in cat_keys() else "gadgets","tpl":tpl_of(b.get("tpl",old.get("tpl",3) if old else 3)),"updated":dt.date.today().isoformat()}
     for k in ("tpl_t","tpl_d"):p[k]=tpl_of(b.get(k,(old or {}).get(k,p["tpl"])))
     if b.get("out",(old or {}).get("out")):p["out"]=True
+    if b.get("nocart",(old or {}).get("nocart")):p["nocart"]=True   # « بدون سلة » : يُلغى نظام السلة في صفحة هذا المنتج فقط ؛ إلغاء التحديد في الأدمن يرجعه كما كان
     if is_pack(old):p["pack"]=old["pack"]   # الباك يُعدّل من «الباكات» فقط
     if (old or {}).get("offers"):p["offers"]=old["offers"]   # «العروض» : غرفة خاصة في الأدمن، محرر المنتج لا يلمسها
     if (old or {}).get("gift"):p["gift"]=old["gift"]   # réglage « كادو » : propre à la salle des cadeaux, l'éditeur de produit ne le touche pas

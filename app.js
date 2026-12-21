@@ -483,6 +483,24 @@ if(f){
  addEventListener("online",()=>{if(ff&&!ff.hidden){if(viaCart&&ccur)runCart(ccur,pui());else if(cur)run(cur)}});   // la connexion revient : on réessaie tout de suite
  addEventListener("pageshow",e=>{if(e.persisted){cur=null;ccur=null;cbusy=false;viaCart=false;f.reset();vreset();if(ff)ff.hidden=true;const b=f.querySelector("button.btn");b.disabled=false;b.classList.remove("ld")}});
 }
+/* petit formulaire dans la carte « عرض » (sous « تريد كمية أخرى؟ ») : mêmes champs que le formulaire du bas, qu'il remplit puis soumet
+   (le formulaire du bas reste tel quel : panier, variantes, envoi, page « merci » : tout passe par lui) */
+{const boxes=$$("[data-offb-f]");
+ if(f&&boxes.length){const K=["nom","tel","ville"],main=f.querySelector("button.btn");
+  boxes.forEach(box=>{const ins=K.map(k=>$('[data-mf="'+k+'"]',box)),go=$("[data-mf-go]",box);
+   ins.forEach((el,i)=>{const t=f.elements[K[i]];if(!t)return;
+    el.addEventListener("input",()=>{el.classList.remove("bad");t.value=el.value});
+    t.addEventListener("input",()=>{if(el.value!==t.value)el.value=t.value})});
+   f.addEventListener("reset",()=>setTimeout(()=>ins.forEach(el=>{el.value="";el.classList.remove("bad")}),0));
+   if(main&&window.MutationObserver)new MutationObserver(()=>{go.disabled=main.disabled;go.classList.toggle("ld",main.classList.contains("ld"))}).observe(main,{attributes:true,attributeFilter:["disabled","class"]});   // le bouton d'ici montre aussi « envoi en cours »
+   go.onclick=()=>{
+    ins.forEach((el,i)=>{const t=f.elements[K[i]];if(t)t.value=el.value});
+    const bad=ins.filter((el,i)=>K[i]==="tel"?!telOk(normTel(el.value)):!el.value.trim());
+    ins.forEach(el=>el.classList.toggle("bad",bad.includes(el)));
+    if(bad.length){bad[0].focus();return}
+    const t=f.elements.tel;if(t){t.value=normTel(ins[1].value);t.dispatchEvent(new Event("input"))}   // le champ du bas revalide son numéro (setCustomValidity)
+    if(VAR&&!vcur()){f.dispatchEvent(new Event("submit",{cancelable:true}));const v=$(".vars-fm");if(v)v.scrollIntoView({block:"center",behavior:"smooth"});return}   // couleur / taille à choisir d'abord
+    f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event("submit",{cancelable:true}))}})}}
 /* commandes restées en attente (réseau coupé lors d'une visite précédente) : renvoi silencieux, sur toutes les pages */
 const flush=()=>window.KPV||qget().forEach(o=>{
  if(!o||!o.id||!o.url||!o.data||Date.now()-o.t>MAXAGE){if(o&&o.id)qdel(o.id);return}

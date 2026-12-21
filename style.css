@@ -1903,3 +1903,37 @@ html.tz .stk[data-stk][data-m=empty] .stk-p{flex:1 0 100%;display:flex;justify-c
 /* ثمن العرض + الثمن بلا عرض مشطوب بجانبه (بطاقة « عرض » تحت السعر) */
 .offb-w{font:600 12.5px/1.4 var(--f);direction:ltr;white-space:nowrap;text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.6}
 @media(min-width:640px){.offb-w{font-size:13.5px}}
+
+/* ── « عرض » : message du choix tout en haut (au-dessus de la 1re offre) + petit formulaire juste sous « تريد كمية أخرى؟ » ── */
+.offb-h+.offb-s{margin:2px 0 8px}
+.offb-f{display:grid;gap:8px;margin-top:12px;direction:rtl}
+.offb-f input{display:block;width:100%;min-width:0;height:44px;padding:0 14px;border:1.5px solid rgba(127,127,127,.4);border-radius:10px;background:#fff;color:#0f1e2e;font:500 16px/1.4 var(--f);-webkit-appearance:none;appearance:none}
+.offb-f input::placeholder{color:rgba(15,30,46,.52);font-size:14px}
+.offb-f input:focus{outline:none;border-color:var(--coral)}
+.offb-f input.bad{border-color:#d93025;background:#fff4f2}
+.offb-f .btn{width:100%;min-height:46px;height:auto;padding:6px 10px;border-radius:10px;box-shadow:none}
+.offb-f .bl b{font:800 15px/1.3 var(--fa);color:inherit;background:none;border:0;padding:0;letter-spacing:0;text-transform:none}
+.tpl-4 .offb-f input,.tpl-4 .offb-f .btn{border-radius:0}
+@media(max-width:340px){.offb-f input::placeholder{font-size:12px}}
+
+/* « وفّر … DH » sous chaque offre (même quand une note existe) + ligne de réassurance sous le bouton d'envoi */
+.offb-n+.offb-n{margin-top:1px}
+.offb-sv{font-weight:800}
+.offb-trust{display:grid;justify-items:center;gap:1px;margin:2px 0 0;text-align:center}
+.offb-trust b{font:700 12.5px/1.5 var(--fa);opacity:.85}
+.offb-trust small{font:600 10.5px/1.4 var(--f);opacity:.65}
+
+/* phrase d'accroche au-dessus du petit formulaire : arabe à droite, français à gauche, chacun sur UNE seule ligne, gris discret */
+.offb-ask{display:grid;gap:2px;margin:0 0 4px;color:#6b7280}
+.offb-ask span{display:block;white-space:nowrap}
+.offb-ask span[lang=ar]{text-align:right;font:600 clamp(9.8px,3.05vw,11.5px)/1.6 var(--fa)}
+.offb-ask span[lang=fr]{text-align:left;font:500 clamp(9px,2.85vw,10.5px)/1.5 var(--f)}
+
+/* champs du petit formulaire : français à gauche · arabe à droite (étiquettes posées sur le champ vide, elles disparaissent à la saisie) */
+.mf{position:relative;display:block}
+.mf input{text-align:start}
+.mf span{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:rgba(15,30,46,.52);font-size:14px;line-height:1.2;white-space:nowrap}
+.mf-fr{left:14px;font-family:var(--f)}
+.mf-ar{right:14px;font-family:var(--fa)}
+.mf input:not(:placeholder-shown)~span{display:none}
+@media(max-width:340px){.mf span{font-size:12.5px}.mf-fr{left:11px}.mf-ar{right:11px}}
