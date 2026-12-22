@@ -1923,17 +1923,21 @@ html.tz .stk[data-stk][data-m=empty] .stk-p{flex:1 0 100%;display:flex;justify-c
 .offb-trust b{font:700 12.5px/1.5 var(--fa);opacity:.85}
 .offb-trust small{font:600 10.5px/1.4 var(--f);opacity:.65}
 
-/* phrase d'accroche au-dessus du petit formulaire : arabe à droite, français à gauche, chacun sur UNE seule ligne, gris discret */
-.offb-ask{display:grid;gap:2px;margin:0 0 4px;color:#6b7280}
-.offb-ask span{display:block;white-space:nowrap}
+/* phrase d'accroche au-dessus du petit formulaire : arabe à droite, français à gauche, gris discret.
+   PAS de nowrap : quand le navigateur intégré d'Instagram agrandit le texte (taille de police du téléphone), une ligne « insécable »
+   élargissait toute la colonne et la page débordait à droite. Ici la ligne tient en un seul rang à la taille normale et passe à la ligne proprement sinon. */
+.offb-ask{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin:0 0 4px;color:#6b7280;min-width:0}
+.offb-ask span{display:block;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
 .offb-ask span[lang=ar]{text-align:right;font:600 clamp(9.8px,3.05vw,11.5px)/1.6 var(--fa)}
 .offb-ask span[lang=fr]{text-align:left;font:500 clamp(9px,2.85vw,10.5px)/1.5 var(--f)}
+.offb,.offb-f{min-width:0;max-width:100%}
+.offb-f{grid-template-columns:minmax(0,1fr)}
 
 /* champs du petit formulaire : français à gauche · arabe à droite (étiquettes posées sur le champ vide, elles disparaissent à la saisie) */
 .mf{position:relative;display:block}
 .mf input{text-align:start}
-.mf span{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:rgba(15,30,46,.52);font-size:14px;line-height:1.2;white-space:nowrap}
-.mf-fr{left:14px;font-family:var(--f)}
-.mf-ar{right:14px;font-family:var(--fa)}
+.mf span{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:rgba(15,30,46,.52);font-size:clamp(12px,3.7vw,14px);line-height:1.2;white-space:nowrap;max-width:calc(50% - 16px);overflow:hidden;text-overflow:ellipsis}
+.mf-fr{left:14px;font-family:var(--f);direction:ltr}
+.mf-ar{right:14px;font-family:var(--fa);direction:rtl}
 .mf input:not(:placeholder-shown)~span{display:none}
 @media(max-width:340px){.mf span{font-size:12.5px}.mf-fr{left:11px}.mf-ar{right:11px}}
