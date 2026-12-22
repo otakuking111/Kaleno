@@ -547,7 +547,7 @@ def offers_ui(p,preview=False,u=""):
         pr=f'<b>{_dh(tot)} DH</b>'+(f'<s>{_dh(raw)} DH</s>' if win else "")
         svh=f'<u dir="rtl">وفّر <bdi dir="ltr">{_dh(sv)} DH</bdi></u>' if win else ""
         nx=f'<span class="of-nx">{nt}{ntf}</span>' if (nt or ntf) else ""
-        rows.append(f'<button type="button" class="of-o{" has-bd" if bd else ""}" role="radio" aria-checked="{"true" if q==pre else "false"}" data-oq="{q}">{bdh}<i class="of-r" aria-hidden="true"></i>'
+        rows.append(f'<button type="button" class="of-o{" has-bd" if bd else ""}{" has-sv" if win else ""}{" has-nx" if nx else ""}" role="radio" aria-checked="{"true" if q==pre else "false"}" data-oq="{q}">{bdh}<i class="of-r" aria-hidden="true"></i>'
                     f'<span class="of-t"><span class="of-tl"><b dir="rtl">{e(ar)}</b>{svh}</span><small>{e(fr)}</small></span><span class="of-p">{pr}</span>{nx}</button>')
     # aria-checked الأولي = العرض المحدد مسبقاً (وإلا القطعة الواحدة) ؛ app.js يعيد رسمه حسب الكمية الفعلية
     head_ar=o.get("head_ar") or "اختر عرضك";head_fr=o.get("head_fr") or "Choisissez votre offre"
@@ -565,7 +565,8 @@ def offers_ui(p,preview=False,u=""):
         was=f'<s class="offb-w">{_dh(raw)} DH</s>' if q>1 and sv>0 else ""   # الثمن بلا عرض، مشطوب بجانب ثمن العرض
         svl=f'وفّر <bdi dir="ltr">{_dh(sv)} DH</bdi>' if q>1 and sv>0 else ""   # سطر التوفير يظهر دائماً تحت كل عرض فيه تخفيض
         nt=e(t["n_ar"]) if t.get("n_ar") else ""   # ملاحظة الأدمن (مثل «وحدة لماماك ووحدة لباباك») تبقى فوق سطر التوفير
-        tr.append(f'<button type="button" class="offb-r{" deal" if q>1 and sv>0 else ""}" role="radio" aria-checked="{"true" if q==pre else "false"}" data-off-go="{q}"><i class="offb-k" aria-hidden="true"></i><span class="offb-l">{e(t.get("ar") or offer_ar(q))}</span><i class="offb-d" aria-hidden="true"></i>{was}<b class="offb-p">{_dh(tot)} DH</b>'
+        bdt=("<em class='offb-bd' dir='rtl'>"+e(t["b_ar"])+"</em>") if t.get("b_ar") else ""   # « الأكثر طلباً » aussi sur la carte du haut
+        tr.append(f'<button type="button" class="offb-r{" deal" if q>1 and sv>0 else ""}{" has-bd" if t.get("b_ar") else ""}" role="radio" aria-checked="{"true" if q==pre else "false"}" data-off-go="{q}">{bdt}<i class="offb-k" aria-hidden="true"></i><span class="offb-l">{e(t.get("ar") or offer_ar(q))}</span><i class="offb-d" aria-hidden="true"></i>{was}<b class="offb-p">{_dh(tot)} DH</b>'
                   +(f'<span class="offb-n" dir="rtl">{nt}</span>' if nt else "")+(f'<span class="offb-n offb-sv" dir="rtl">{svl}</span>' if svl else "")+'</button>')
     tap_ar=o.get("tap_ar") or "اضغط على العرض الذي تريده";tap_fr=o.get("tap_fr") if o.get("tap_ar") else (o.get("tap_fr") or "Touchez l’offre de votre choix")
     tst=f'<p class="offb-s" aria-live="polite" data-a="{e(tap_ar)}" data-f="{e(tap_fr)}"><b dir="rtl">{e(tap_ar)}</b><small>{e(tap_fr)}</small></p>'

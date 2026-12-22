@@ -1954,3 +1954,66 @@ html.tz .stk[data-stk][data-m=empty] .stk-p{flex:1 0 100%;display:flex;justify-c
   body.tpl-4 .pprice b{font-size:clamp(34px,10vw,44px)}
   body.tpl-4 .pprice .btn{height:54px}
 }
+
+/* ── Formulaire de commande (en bas) sur téléphone à écran peu haut ──
+   Quand on touche « اطلب الآن » (en haut ou dans la barre du bas), la page descend au formulaire et il doit s'afficher d'un seul regard :
+   offres، livraison، 3 champs et bouton « أرسل طلبك الآن ». Sur un 360×640 ça ne tenait pas (le bouton dépassait de ~50px) ;
+   on reprend donc les espacements du mode compact (déjà utilisés dans Instagram) dès que l'écran fait ≤ 720px de haut. */
+@media(max-width:639px) and (max-height:720px){
+  :root:root .fm{gap:6px;padding-top:10px}
+  :root:root .fm h2{font-size:clamp(15px,4.4vw,19px);line-height:1.2}
+  :root:root .fm-note{font-size:11px;line-height:1.3}
+  :root:root .fm-sum{padding:5px 10px 5px 5px;gap:8px}
+  :root:root .fm-sum img{width:38px;height:38px}
+  :root:root .fm-sum span{font-size:12.5px;line-height:1.25}
+  :root:root .fm-sum b{font-size:15px}
+  :root:root .qty-row{margin-top:2px;padding:4px 0 0 4px;font-size:12px}
+  :root:root .qty button{width:34px;height:34px}
+  :root:root .qty output{font-size:16px}
+  :root:root .fm-free.dlv-f{padding:6px 10px;gap:8px}
+  :root:root .fm-free.dlv-f svg{width:22px;height:22px}
+  :root:root .fm-free.dlv-f span b{font-size:clamp(12.5px,3.5vw,14px);line-height:1.35}
+  :root:root .fm-free.dlv-f span small{display:none}
+  :root:root .fm input{height:42px}
+  :root:root .fm .btn{min-height:46px}
+  :root:root .fm-help{font-size:11.5px;line-height:1.4}
+  :root:root .fm-sum .vars-fm{padding-top:6px}
+  :root:root .vo span{min-height:38px;padding:3px 12px}
+  :root:root .order{padding-bottom:12px}
+  :root:root .qx{margin-top:4px}:root:root .qx-o{padding-block:3px}
+}
+@media(max-width:639px) and (max-height:620px){   /* très petit écran (≈ 320×568) : un cran de plus */
+  :root:root .fm input{height:40px}
+  :root:root .fm .btn{min-height:44px}
+}
+
+/* ── Offres du formulaire (en bas) sur téléphone : une ligne par offre (deux avec la note) au lieu de 3-4 ──
+   radio · « قطعتان » + pastille « وفّر 99 DH » · ancien prix barré + prix, tout sur la même ligne ; la note (« وحدة لماماك… ») sur une fine ligne dessous ;
+   l'étiquette « الأكثر طلباً » chevauche le bord de la carte au lieu de pousser le contenu */
+@media(max-width:639px){
+  :root .fm-sum .of{gap:6px;padding-top:8px}
+  :root .fm-sum .of-h{margin:0 2px}
+  :root .fm-sum .of-o{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:1px;padding:9px 12px 9px 10px;border-radius:12px}
+  :root .fm-sum .of-o.has-bd{margin-top:9px}
+  :root .fm-sum .of-r{grid-column:1;grid-row:1;width:18px;height:18px}
+  :root .fm-sum .of-r::after{inset:4px}
+  :root .fm-sum .of-o .of-t{grid-column:2;grid-row:1;display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}
+  :root .fm-sum .of-o .of-tl{display:contents}
+  :root .fm-sum .of-t b{order:1;font-size:15px;line-height:1.35}
+  :root .fm-sum .of-t u{order:2;font-size:10.5px;padding:0 8px 1px}
+  :root .fm-sum .of-t small{order:3;font-size:11px;text-align:start}
+  :root .fm-sum .of-o.has-sv .of-t small{display:none}
+  :root .fm-sum .of-o .of-p{grid-column:3;grid-row:1;display:flex;flex-direction:row-reverse;align-items:baseline;gap:6px}
+  :root .fm-sum .of-p b{font-size:17px}
+  :root .fm-sum .of-p s{font-size:11.5px}
+  :root .fm-sum .of-o .of-nx{grid-column:2/4;grid-row:2;margin:0;padding:0}
+  :root .fm-sum .of-o .of-n{font-size:12px;line-height:1.45}
+  :root .fm-sum .of-o .of-nf{display:none}
+  :root .fm-sum .of-bd{top:-8px;left:12px;font-size:10.5px;padding:0 9px 1px}
+  :root .qx{margin-top:2px}
+  :root .qx-o{padding-block:2px}
+}
+/* « الأكثر طلباً » aussi sur la carte « عرض » du haut */
+.offb-r.has-bd{margin-top:13px}
+.offb-bd{position:absolute;top:-9px;left:10px;z-index:2;padding:0 9px 1px;border-radius:99px;background:var(--coral);color:#fff;font:800 10.5px/1.7 var(--fa);font-style:normal;white-space:nowrap}
+.tpl-4 .offb-bd{border-radius:0}

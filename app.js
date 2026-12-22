@@ -252,7 +252,9 @@ const orderY=()=>{const fm=$("#of");if(!fm)return null;
  if(matchMedia("(max-width:639px)").matches){
   const btn=$("button.btn",fm),bb=btn?sy+btn.getBoundingClientRect().bottom:top+r.height,
         A=[$(".vars-fm",fm),$(".fm-sum .of",fm),$(".qty-row",fm)].filter(x=>x&&x.offsetParent),pos=x=>sy+x.getBoundingClientRect().top;
-  if(A.length){const a=A.find(x=>bb-pos(x)+6<=av)||A[0],slack=av-(bb-pos(a));
+  if(A.length){const a=A.find(x=>bb-pos(x)+6<=av);
+   if(!a)return Math.max(0,Math.round(bb-H+10));   // écran très bas : les offres dépassent un peu en haut, mais les 3 champs et le bouton restent visibles
+   const slack=av-(bb-pos(a));
    return pos(a)-hh-Math.max(0,Math.min(6,slack/2))}}
  return top-hh-(pad>6?12:4)};
 let gTok=0;["touchstart","wheel","keydown","pointerdown"].forEach(ev=>addEventListener(ev,()=>{gTok++},{passive:true}));   // le visiteur reprend la main : on ne corrige plus la position
@@ -263,6 +265,10 @@ const goOrder=()=>{const y=orderY();if(y==null)return false;const t=++gTok,to=v=
  return true};
 document.addEventListener("click",e=>{if(e.defaultPrevented)return;const a=e.target.closest&&e.target.closest('a[href="#order"]');if(a&&goOrder())e.preventDefault()});
 $$(".feat-img img,.feat-img video").forEach(i=>i.addEventListener("click",()=>goOrder()));
+/* lien direct vers le formulaire (ex. publicité Instagram …/#order) : même arrivée qu'un clic sur « اطلب الآن », une fois la page posée */
+{const arrive=()=>{if(location.hash==="#order")setTimeout(goOrder,350)};
+ document.readyState==="complete"?arrive():addEventListener("load",arrive,{once:true});
+ addEventListener("hashchange",arrive)}
 
 /* ───────── Apparition douce au défilement ───────── */
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
